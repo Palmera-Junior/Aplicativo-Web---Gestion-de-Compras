@@ -75,7 +75,7 @@ public class CorreoPolizaOutboxService {
 
         AuditoriaEnvioCorreoPoliza auditoria = auditoriaRepository.findById(idAuditoria).orElseThrow();
         try {
-            Poliza poliza = polizaRepository.findWithRelationsByIdPoliza(auditoria.getPoliza().getIdPoliza())
+            Poliza poliza = polizaRepository.findWithSedesAprobacionByIdPoliza(auditoria.getPoliza().getIdPoliza())
                     .orElseThrow(() -> new IllegalStateException("No existe la póliza " + auditoria.getPoliza().getIdPoliza()));
             byte[] pdf = archivoStorage.leer(poliza.getContratoAdjuntoContenido());
             String asunto = emailTemplateService.generarAsuntoPolizaAprobada(poliza);

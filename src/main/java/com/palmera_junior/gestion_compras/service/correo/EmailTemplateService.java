@@ -7,10 +7,15 @@ import java.util.Locale;
 import java.util.List;
 import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
 
 import com.palmera_junior.gestion_compras.entity.OrdenCompra;
 import com.palmera_junior.gestion_compras.entity.Poliza;
 import com.palmera_junior.gestion_compras.entity.Empleado;
+import com.palmera_junior.gestion_compras.entity.PolizaSedeAprobacion;
+import com.palmera_junior.gestion_compras.entity.Sede;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -167,6 +172,7 @@ public class EmailTemplateService {
                 : (poliza.getUsuario().getNombre() + " " + poliza.getUsuario().getApellido()).trim();
         String aprobador = poliza.getUsuarioAprobacion() == null ? "N/A"
                 : (poliza.getUsuarioAprobacion().getNombre() + " " + poliza.getUsuarioAprobacion().getApellido()).trim();
+        List<String> sedesInvolucradas = obtenerNombresSedesInvolucradas(poliza);
         context.setVariable("nombreAprobador", "Departamento de Contabilidad");
         context.setVariable("numeroPoliza", poliza.getNumeroPoliza() == null || poliza.getNumeroPoliza().isBlank()
                 ? "Contrato " + poliza.getNumeroContrato() : poliza.getNumeroPoliza());
@@ -174,7 +180,8 @@ public class EmailTemplateService {
         context.setVariable("tituloResumen", "Póliza aprobada");
         context.setVariable("cliente", poliza.getCliente());
         context.setVariable("proveedor", poliza.getProveedor() == null ? "N/A" : poliza.getProveedor().getNombre());
-        context.setVariable("sede", poliza.getSede() == null ? "N/A" : poliza.getSede().getNombre());
+        context.setVariable("sede", sedesInvolucradas.isEmpty() ? "N/A" : String.join(", ", sedesInvolucradas));
+        context.setVariable("etiquetaSede", sedesInvolucradas.size() > 1 ? "Sedes" : "Sede");
         context.setVariable("fechaInicio", poliza.getFechaCreacion());
         context.setVariable("fechaFin", poliza.getFechaVencimiento());
         context.setVariable("creador", creador);
@@ -291,7 +298,8 @@ public class EmailTemplateService {
 
         public String generarCuerpoPolizaAprobada(Poliza poliza) {
                 String proveedor = poliza.getProveedor() == null ? "N/A" : poliza.getProveedor().getNombre();
-                String sede = poliza.getSede() == null ? "N/A" : poliza.getSede().getNombre();
+                List<String> sedesInvolucradas = obtenerNombresSedesInvolucradas(poliza);
+                String sede = sedesInvolucradas.isEmpty() ? "N/A" : String.join(", ", sedesInvolucradas);
                 String aprobador = poliza.getUsuarioAprobacion() == null ? "N/A"
                                 : (poliza.getUsuarioAprobacion().getNombre() + " " + poliza.getUsuarioAprobacion().getApellido()).trim();
                 return "Se aprobó la póliza para registro contable.\n\n"
@@ -300,10 +308,41 @@ public class EmailTemplateService {
                                 + "Cliente: " + poliza.getCliente() + "\n"
                                 + "Valor de la prima: " + formatearPesos(poliza.getValorPrima()) + "\n"
                                 + "Valor del contrato: " + formatearPesos(poliza.getValorContrato()) + "\n"
-                                + "Sede: " + sede + "\n"
+                                + (sedesInvolucradas.size() > 1 ? "Sedes: " : "Sede: ") + sede + "\n"
                                 + "Fecha de aprobación: " + poliza.getFechaAprobacion() + "\n"
                                 + "Aprobada por: " + aprobador + "\n\n"
                                 + "Se adjunta el contrato en formato PDF.";
+        }
+
+        private List<String> obtenerNombresSedesInvolucradas(Poliza poliza) {
+                Map<String, String> sedes = new LinkedHashMap<>();
+
+                Sede sedePrincipal = poliza.getSede();
+                if (sedePrincipal != null && sedePrincipal.getNombre() != null
+                                && !sedePrincipal.getNombre().isBlank()) {
+                        String clave = sedePrincipal.getIdSede() == null
+                                        ? sedePrincipal.getNombre().trim()
+                                        : "id:" + sedePrincipal.getIdSede();
+                        sedes.putIfAbsent(clave, sedePrincipal.getNombre().trim());
+                }
+
+                if (poliza.getAprobacionesPorSede() != null) {
+                        for (PolizaSedeAprobacion aprobacion : poliza.getAprobacionesPorSede()) {
+                                if (aprobacion == null || aprobacion.getSede() == null) {
+                                        continue;
+                                }
+                                Sede sede = aprobacion.getSede();
+                                if (sede.getNombre() == null || sede.getNombre().isBlank()) {
+                                        continue;
+                                }
+                                String clave = sede.getIdSede() == null
+                                                ? sede.getNombre().trim()
+                                                : "id:" + sede.getIdSede();
+                                sedes.putIfAbsent(clave, sede.getNombre().trim());
+                        }
+                }
+
+                return sedes.values().stream().filter(Objects::nonNull).toList();
         }
 
         private String formatearPesos(BigDecimal valor) {
