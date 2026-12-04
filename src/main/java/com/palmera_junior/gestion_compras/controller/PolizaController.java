@@ -127,8 +127,8 @@ public class PolizaController {
         if ((fechaDesde == null || fechaDesde.isBlank())
                 && (fechaHasta == null || fechaHasta.isBlank())) {
             LocalDate ahora = LocalDate.now();
-            fechaDesde = ahora.withDayOfMonth(1).toString();
-            fechaHasta = ahora.withDayOfMonth(ahora.lengthOfMonth()).toString();
+            fechaDesde = ahora.withDayOfYear(1).toString();
+            fechaHasta = ahora.withMonth(12).withDayOfMonth(31).toString();
         }
 
         int paginaSegura = Math.max(page, 0);
