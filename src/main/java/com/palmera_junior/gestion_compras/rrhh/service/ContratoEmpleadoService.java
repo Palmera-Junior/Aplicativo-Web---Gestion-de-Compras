@@ -14,13 +14,14 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.palmera_junior.gestion_compras.entity.Empleado;
 import com.palmera_junior.gestion_compras.entity.Permiso;
 import com.palmera_junior.gestion_compras.entity.Usuario;
 import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleadoHistorialEstado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoContratoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoEmpleado;
+import com.palmera_junior.gestion_compras.rrhh.entity.Area;
+import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 import com.palmera_junior.gestion_compras.rrhh.repository.AreaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.CargoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.ContratoEmpleadoRepository;
@@ -78,6 +79,7 @@ public class ContratoEmpleadoService implements IContratoEmpleadoService {
     @Override
     @Transactional
     public ContratoEmpleado guardar(ContratoEmpleado contrato) {
+        validarRelacionAreaCargo(contrato.getArea(), contrato.getCargo());
         if (contrato.getIdContratoEmpleado() == null) {
             contrato.setEstado(EstadoContratoEmpleado.BORRADOR);
             return contratoRepository.save(contrato);
@@ -170,6 +172,7 @@ public class ContratoEmpleadoService implements IContratoEmpleadoService {
                 .orElseThrow(() -> new IllegalArgumentException("Selecciona un cargo activo"));
         var area = areaRepository.findByIdAndActivoTrue(idArea)
                 .orElseThrow(() -> new IllegalArgumentException("Selecciona un área activa"));
+        validarRelacionAreaCargo(area, cargo);
         if (anterior.getEstado() == EstadoContratoEmpleado.BORRADOR
                 || anterior.getEstado() == EstadoContratoEmpleado.ANULADO) {
             throw new IllegalStateException("Solo se puede renovar un contrato formalizado");
@@ -206,6 +209,16 @@ public class ContratoEmpleadoService implements IContratoEmpleadoService {
         registrarCambioEstado(guardado, EstadoContratoEmpleado.BORRADOR, actor, OffsetDateTime.now(rrhhClock),
                 "Renovación del contrato #" + idContratoEmpleado);
         return guardado;
+    }
+
+    private void validarRelacionAreaCargo(Area area, Cargo cargo) {
+        if (area == null && cargo == null) {
+            return;
+        }
+        if (area == null || cargo == null
+                || !cargoRepository.existsByIdAndAreas_Id(cargo.getId(), area.getId())) {
+            throw new IllegalArgumentException("El cargo seleccionado no pertenece al área");
+        }
     }
 
     private ContratoEmpleado buscarObligatorio(Integer idContratoEmpleado) {

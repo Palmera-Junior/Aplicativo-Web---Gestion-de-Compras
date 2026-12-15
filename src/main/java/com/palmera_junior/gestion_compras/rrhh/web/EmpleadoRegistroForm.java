@@ -2,8 +2,6 @@ package com.palmera_junior.gestion_compras.rrhh.web;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,9 +46,6 @@ public class EmpleadoRegistroForm {
     private Integer centroCostoId;
     private String subcentro;
     private MultipartFile foto;
-    private List<Integer> herramientasSolicitadasIds = new ArrayList<>();
-    private List<Integer> tiposAdjuntoRequeridos = new ArrayList<>();
-
     private Integer tipoContratoId;
     private Integer tipoPagoId;
     private Integer entidadBancariaId;

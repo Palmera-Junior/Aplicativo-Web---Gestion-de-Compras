@@ -615,7 +615,6 @@ body:has(.rrhh-registration-view:target) {
     white-space: nowrap;
 }
 
-#rrhh-step-config:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-config"],
 #rrhh-step-personal:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-personal"],
 #rrhh-step-contract:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-contract"],
 #rrhh-step-files:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-files"],
@@ -639,7 +638,6 @@ body:has(.rrhh-registration-view:target) {
     gap: 18px;
 }
 
-#rrhh-step-config:checked ~ .rrhh-registration-panels .step-config,
 #rrhh-step-personal:checked ~ .rrhh-registration-panels .step-personal,
 #rrhh-step-contract:checked ~ .rrhh-registration-panels .step-contract,
 #rrhh-step-files:checked ~ .rrhh-registration-panels .step-files {
@@ -1112,6 +1110,17 @@ body:has(.rrhh-registration-view:target) {
     font-size: 19px;
 }
 
+.rrhh-upload-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2763b5;
+}
+
+.rrhh-upload-preview .material-symbols {
+    font-size: 17px;
+}
+
 .rrhh-files-counter {
     display: inline-flex;
     align-items: center;
@@ -1127,6 +1136,27 @@ body:has(.rrhh-registration-view:target) {
 
 .rrhh-files-counter .material-symbols {
     font-size: 15px;
+}
+
+.rrhh-upload-categories {
+    display: grid;
+    gap: 14px;
+}
+
+.rrhh-upload-category {
+    display: grid;
+    gap: 8px;
+}
+
+.rrhh-upload-category[hidden] {
+    display: none;
+}
+
+.rrhh-upload-category h3 {
+    margin: 0;
+    color: #43536a;
+    font-size: 11px;
+    font-weight: 750;
 }
 
 .rrhh-upload-grid {
@@ -1198,6 +1228,38 @@ body:has(.rrhh-registration-view:target) {
     white-space: nowrap;
 }
 
+.rrhh-upload-previews {
+    display: flex;
+    grid-column: 2 / 4;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rrhh-upload-previews:empty {
+    display: none;
+}
+
+.rrhh-upload-saved {
+    display: flex;
+    grid-column: 2 / 4;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    color: #536782;
+    font-size: 9px;
+}
+
+.rrhh-upload-saved:empty {
+    display: none;
+}
+
+.rrhh-upload-saved-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .rrhh-upload-item input[type="file"] {
     position: absolute;
     width: 1px;
@@ -1225,6 +1287,10 @@ body:has(.rrhh-registration-view:target) {
     font-family: "Material Symbols Outlined";
     font-size: 15px;
     content: "upload_file";
+}
+
+.rrhh-upload-button[data-cambiar="true"]::before {
+    content: "edit";
 }
 
 .rrhh-upload-item-dynamic {
@@ -1437,7 +1503,6 @@ body:has(.rrhh-registration-view:target) {
     margin: 0 0 18px;
 }
 
-#rrhh-step-config:checked ~ .rrhh-registration-tabs label[for="rrhh-step-config"],
 #rrhh-step-personal:checked ~ .rrhh-registration-tabs label[for="rrhh-step-personal"],
 #rrhh-step-contract:checked ~ .rrhh-registration-tabs label[for="rrhh-step-contract"],
 #rrhh-step-files:checked ~ .rrhh-registration-tabs label[for="rrhh-step-files"] {
@@ -1449,21 +1514,18 @@ body:has(.rrhh-registration-view:target) {
     animation: permissionTabActivate .25s ease;
 }
 
-#rrhh-step-config:checked ~ .rrhh-registration-tabs label[for="rrhh-step-config"]::after,
 #rrhh-step-personal:checked ~ .rrhh-registration-tabs label[for="rrhh-step-personal"]::after,
 #rrhh-step-contract:checked ~ .rrhh-registration-tabs label[for="rrhh-step-contract"]::after,
 #rrhh-step-files:checked ~ .rrhh-registration-tabs label[for="rrhh-step-files"]::after {
     transform: scaleX(1);
 }
 
-#rrhh-step-config:checked ~ .rrhh-registration-tabs label[for="rrhh-step-config"] .material-symbols,
 #rrhh-step-personal:checked ~ .rrhh-registration-tabs label[for="rrhh-step-personal"] .material-symbols,
 #rrhh-step-contract:checked ~ .rrhh-registration-tabs label[for="rrhh-step-contract"] .material-symbols,
 #rrhh-step-files:checked ~ .rrhh-registration-tabs label[for="rrhh-step-files"] .material-symbols {
     font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
 
-#rrhh-step-config:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-config"],
 #rrhh-step-personal:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-personal"],
 #rrhh-step-contract:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-contract"],
 #rrhh-step-files:focus-visible ~ .rrhh-registration-tabs label[for="rrhh-step-files"] {

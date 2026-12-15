@@ -155,6 +155,10 @@ public class SecurityConfig {
                                 "/admin/centros-costo/**")
                         .hasAuthority("PERM_CENTROS_COSTO_GESTIONAR")
 
+                        .requestMatchers("/admin/catalogos/gestion-cargos",
+                                "/admin/catalogos/gestion-cargos/**")
+                        .hasAuthority("PERM_RRHH_GESTIONAR")
+
                         .requestMatchers("/admin/**").denyAll()
 
                         .requestMatchers("/polizas", "/polizas/**")

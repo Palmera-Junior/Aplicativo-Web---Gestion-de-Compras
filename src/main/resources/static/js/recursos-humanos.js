@@ -3,6 +3,282 @@
             filtrosRrhh?.querySelectorAll("select").forEach((select) => {
                 select.addEventListener("change", () => filtrosRrhh.requestSubmit());
             });
+            const formRegistro = document.getElementById("rrhh-registration-form");
+            const selectoresAreaCargo = [
+                {
+                    area: document.getElementById("registro-inicial-area"),
+                    cargo: document.getElementById("registro-inicial-cargo")
+                }
+            ].filter((selector) => selector.area && selector.cargo);
+            const formularioRenovacion = document.getElementById("rrhh-renew-contract-form");
+            const areaRenovacionSelect = document.getElementById("renovacion-area");
+            const cargoRenovacionSelect = document.getElementById("renovacion-cargo");
+            const conceptosUrl = formRegistro?.dataset.catalogosUrl;
+            const grillaAdjuntos = document.getElementById("rrhh-upload-grid");
+            const mensajeAdjuntosVacio = document.getElementById("rrhh-no-adjuntos");
+            const urlsPrevisualizacion = new WeakMap();
+            const adjuntosGuardadosPorTipo = new Map();
+            formRegistro?.querySelectorAll("[data-adjunto-guardado]").forEach((adjunto) => {
+                const tipoId = adjunto.dataset.tipoAdjunto;
+                const adjuntos = adjuntosGuardadosPorTipo.get(tipoId) || [];
+                adjuntos.push({
+                    url: adjunto.dataset.url,
+                    nombre: adjunto.dataset.nombre,
+                    vigente: adjunto.dataset.vigente === "true"
+                });
+                adjuntosGuardadosPorTipo.set(tipoId, adjuntos);
+            });
+
+            const cargarOpciones = async (url) => {
+                const respuesta = await fetch(url, {
+                    headers: { Accept: "application/json" },
+                    credentials: "same-origin"
+                });
+                if (!respuesta.ok) {
+                    throw new Error("No fue posible cargar las opciones relacionadas.");
+                }
+                return respuesta.json();
+            };
+
+            const notificarCambioAdjuntos = () => {
+                formRegistro?.dispatchEvent(new Event("rrhh-adjuntos-actualizados"));
+            };
+
+            const actualizarNombreArchivo = (tarjeta, input) => {
+                const seleccion = tarjeta.querySelector(".rrhh-upload-selection");
+                const archivos = Array.from(input?.files || []);
+                if (seleccion) {
+                    const tieneAdjuntoGuardado = (adjuntosGuardadosPorTipo.get(
+                        tarjeta.dataset.tipoAdjunto
+                    ) || []).some((adjunto) => adjunto.vigente);
+                    seleccion.hidden = archivos.length === 0 && tieneAdjuntoGuardado;
+                    seleccion.textContent = archivos.length === 0
+                        ? tieneAdjuntoGuardado ? "" : "Ningún archivo seleccionado"
+                        : archivos.length === 1
+                            ? archivos[0].name
+                            : `${archivos.length} archivos: ${archivos.map((archivo) => archivo.name).join(", ")}`;
+                }
+                const boton = tarjeta.querySelector(".rrhh-upload-button");
+                if (boton) {
+                    const tieneAdjuntoGuardado = (adjuntosGuardadosPorTipo.get(
+                        tarjeta.dataset.tipoAdjunto
+                    ) || []).some((adjunto) => adjunto.vigente);
+                    const tieneArchivo = archivos.length > 0 || tieneAdjuntoGuardado;
+                    boton.textContent = tieneArchivo ? "Cambiar archivo" : "Adjuntar PDF";
+                    boton.dataset.cambiar = String(tieneArchivo);
+                }
+
+                (urlsPrevisualizacion.get(tarjeta) || []).forEach((url) => URL.revokeObjectURL(url));
+                const previews = tarjeta.querySelector(".rrhh-upload-previews");
+                if (!previews) return;
+                previews.replaceChildren();
+                const urls = [];
+                archivos.forEach((archivo) => {
+                    const url = URL.createObjectURL(archivo);
+                    urls.push(url);
+                    const enlace = document.createElement("a");
+                    enlace.className = "rrhh-upload-preview";
+                    enlace.href = url;
+                    enlace.target = "_blank";
+                    enlace.rel = "noopener noreferrer";
+                    enlace.title = `Ver ${archivo.name}`;
+                    enlace.setAttribute("aria-label", `Ver ${archivo.name}`);
+                    const icono = document.createElement("span");
+                    icono.className = "material-symbols";
+                    icono.setAttribute("aria-hidden", "true");
+                    icono.textContent = "visibility";
+                    enlace.append(icono);
+                    enlace.addEventListener("click", (evento) => evento.stopPropagation());
+                    previews.append(enlace);
+                });
+                urlsPrevisualizacion.set(tarjeta, urls);
+            };
+
+            const renderizarAdjuntosGuardados = (tarjeta) => {
+                const guardados = tarjeta.querySelector(".rrhh-upload-saved");
+                if (!guardados) return;
+                guardados.replaceChildren();
+                (adjuntosGuardadosPorTipo.get(tarjeta.dataset.tipoAdjunto) || []).forEach((adjunto) => {
+                    const enlace = document.createElement("a");
+                    enlace.className = "rrhh-upload-preview";
+                    enlace.href = adjunto.url;
+                    enlace.target = "_blank";
+                    enlace.rel = "noopener noreferrer";
+                    enlace.title = `Ver ${adjunto.nombre}`;
+                    enlace.setAttribute("aria-label", `Ver archivo guardado: ${adjunto.nombre}`);
+                    const iconoVista = document.createElement("span");
+                    iconoVista.className = "material-symbols";
+                    iconoVista.setAttribute("aria-hidden", "true");
+                    iconoVista.textContent = "visibility";
+                    enlace.append(iconoVista);
+                    enlace.addEventListener("click", (evento) => evento.stopPropagation());
+                    const nombreGuardado = document.createElement("span");
+                    nombreGuardado.className = "rrhh-upload-saved-name";
+                    nombreGuardado.textContent =
+                        `${adjunto.nombre} (${adjunto.vigente ? "vigente" : "reemplazado"})`;
+                    guardados.append(enlace, nombreGuardado);
+                });
+                actualizarNombreArchivo(
+                    tarjeta,
+                    tarjeta.querySelector('input[type="file"]')
+                );
+            };
+
+            const configurarInputAdjunto = (input) => {
+                input.addEventListener("change", () => {
+                    const tarjeta = input.closest("[data-tipo-adjunto]");
+                    if (!tarjeta) return;
+                    actualizarNombreArchivo(tarjeta, input);
+                    const error = document.getElementById("rrhh-upload-error");
+                    if (error) error.hidden = true;
+                    notificarCambioAdjuntos();
+                });
+            };
+
+            const actualizarCamposAdjunto = (conceptos) => {
+                if (!grillaAdjuntos || !mensajeAdjuntosVacio) return;
+                grillaAdjuntos.querySelectorAll(".rrhh-upload-item-dynamic").forEach((item) => {
+                    (urlsPrevisualizacion.get(item) || [])
+                        .forEach((url) => URL.revokeObjectURL(url));
+                    item.remove();
+                });
+                conceptos.forEach((concepto) => {
+                    const grupo = Array.from(
+                        grillaAdjuntos.querySelectorAll("[data-grupo-adjunto-target]")
+                    ).find((elemento) =>
+                        elemento.dataset.grupoAdjuntoTarget === concepto.grupo);
+                    if (!grupo) {
+                        throw new Error("El documento tiene una categoría no reconocida.");
+                    }
+                    const label = document.createElement("label");
+                    label.className = "rrhh-upload-item rrhh-upload-item-dynamic";
+                    label.dataset.tipoAdjunto = String(concepto.id);
+                    label.dataset.grupoAdjunto = concepto.grupo;
+                    const icono = document.createElement("span");
+                    icono.className = "rrhh-upload-icon material-symbols";
+                    icono.setAttribute("aria-hidden", "true");
+                    icono.textContent = "description";
+                    const copia = document.createElement("span");
+                    copia.className = "rrhh-upload-copy";
+                    const nombre = document.createElement("strong");
+                    nombre.textContent = concepto.nombre;
+                    const ayuda = document.createElement("small");
+                    ayuda.textContent = "PDF · Máximo 10 MB";
+                    copia.append(nombre, ayuda);
+                    const archivo = document.createElement("input");
+                    archivo.type = "file";
+                    archivo.accept = "application/pdf";
+                    archivo.id = `archivo-${concepto.id}`;
+                    archivo.name = archivo.id;
+                    if (concepto.permiteMultiplesVigentes) archivo.multiple = true;
+                    const previews = document.createElement("span");
+                    previews.className = "rrhh-upload-previews";
+                    previews.setAttribute("aria-live", "polite");
+                    const guardados = document.createElement("span");
+                    guardados.className = "rrhh-upload-saved";
+                    const boton = document.createElement("span");
+                    boton.className = "rrhh-upload-button";
+                    boton.textContent = "Adjuntar PDF";
+                    const seleccion = document.createElement("span");
+                    seleccion.className = "rrhh-upload-selection";
+                    seleccion.setAttribute("aria-live", "polite");
+                    seleccion.textContent = "Ningún archivo seleccionado";
+                    label.append(icono, copia, archivo, boton, seleccion, previews, guardados);
+                    renderizarAdjuntosGuardados(label);
+                    configurarInputAdjunto(archivo);
+                    grupo.append(label);
+                });
+                grillaAdjuntos.querySelectorAll("[data-categoria-adjunto]").forEach((categoria) => {
+                    categoria.hidden = categoria.querySelectorAll("[data-tipo-adjunto]").length === 0;
+                });
+                mensajeAdjuntosVacio.hidden = conceptos.length > 0;
+                notificarCambioAdjuntos();
+            };
+
+            const actualizarConfiguracionCombo = async (selector) => {
+                if (!formRegistro || !conceptosUrl) return;
+                const areaId = selector.area.value;
+                const cargoId = selector.cargo.value;
+                if (!areaId || !cargoId) {
+                    actualizarCamposAdjunto([]);
+                    return;
+                }
+                const url = `${conceptosUrl}/${encodeURIComponent(cargoId)}/documentos`;
+                try {
+                    const conceptos = await cargarOpciones(url);
+                    if (selector.area.value !== areaId || selector.cargo.value !== cargoId) return;
+                    actualizarCamposAdjunto(conceptos);
+                } catch (error) {
+                    actualizarCamposAdjunto([]);
+                    window.mostrarAppToast(
+                        "No se pudo cargar la configuración del cargo.",
+                        "error"
+                    );
+                }
+            };
+
+            selectoresAreaCargo.forEach((selector) => {
+                selector.area.addEventListener("change", async () => {
+                    selector.cargo.replaceChildren(new Option("Selecciona un cargo", ""));
+                    selector.cargo.value = "";
+                    selector.cargo.disabled = !selector.area.value;
+                    await actualizarConfiguracionCombo(selector);
+                    if (!selector.area.value) return;
+                    const areaId = selector.area.value;
+                    try {
+                        const cargos = await cargarOpciones(
+                            `${formRegistro.dataset.cargosUrl}/${encodeURIComponent(areaId)}/cargos`
+                        );
+                        if (selector.area.value !== areaId) return;
+                        cargos.forEach((cargo) =>
+                            selector.cargo.add(new Option(cargo.nombre, cargo.id)));
+                        selector.cargo.disabled = false;
+                    } catch (error) {
+                        window.mostrarAppToast(
+                            "No se pudieron cargar los cargos del área seleccionada.",
+                            "error"
+                        );
+                    }
+                });
+                selector.cargo.addEventListener("change", () =>
+                    actualizarConfiguracionCombo(selector));
+            });
+            const pestanaAdjuntos = document.getElementById("rrhh-step-files");
+            pestanaAdjuntos?.addEventListener("change", () => {
+                if (!pestanaAdjuntos.checked) return;
+                selectoresAreaCargo.forEach(actualizarConfiguracionCombo);
+            });
+            selectoresAreaCargo.forEach((selector) => {
+                if (selector.area.value && selector.cargo.value) {
+                    actualizarConfiguracionCombo(selector);
+                }
+            });
+            areaRenovacionSelect?.addEventListener("change", async () => {
+                if (!formularioRenovacion || !cargoRenovacionSelect) return;
+                cargoRenovacionSelect.replaceChildren(new Option("Selecciona", ""));
+                cargoRenovacionSelect.value = "";
+                cargoRenovacionSelect.disabled = !areaRenovacionSelect.value;
+                if (!areaRenovacionSelect.value) return;
+                const areaId = areaRenovacionSelect.value;
+                try {
+                    const cargos = await cargarOpciones(
+                        `${formularioRenovacion.dataset.cargosUrl}/${encodeURIComponent(areaId)}/cargos`
+                    );
+                    if (areaRenovacionSelect.value !== areaId) return;
+                    cargos.forEach((cargo) =>
+                        cargoRenovacionSelect.add(new Option(cargo.nombre, cargo.id)));
+                } catch (error) {
+                    window.mostrarAppToast(
+                        "No se pudieron cargar los cargos del área seleccionada.",
+                        "error"
+                    );
+                }
+            });
+            formRegistro?.querySelectorAll("[data-tipo-adjunto] input[type='file']")
+                .forEach(configurarInputAdjunto);
+            formRegistro?.querySelectorAll("[data-tipo-adjunto]").forEach(
+                renderizarAdjuntosGuardados
+            );
             document.querySelectorAll("dialog").forEach((dialogo) => {
                 dialogo.addEventListener("cancel", (evento) => evento.preventDefault());
             });
@@ -318,7 +594,6 @@
                 });
             });
 
-            const formularioRenovacion = document.getElementById("rrhh-renew-contract-form");
             if (formularioRenovacion) {
                 const inicio = document.getElementById("renovacion-inicio");
                 const fin = document.getElementById("renovacion-fin");
@@ -408,8 +683,6 @@
             const botonCompletar = form.dataset.edicionContratacion === "true"
                 ? form.querySelector("[data-completar-registro]") : null;
             const avisoCompletar = document.getElementById("rrhh-completion-hint");
-            const selectors = form.querySelectorAll("[data-adjunto-requerido]");
-            const archivos = form.querySelectorAll('input[type="file"][name^="archivo-"]');
             const camposContratacion = form.querySelectorAll(
                 ".step-contract input, .step-contract select, .step-contract textarea"
             );
@@ -422,17 +695,11 @@
             const maximoSolicitud = 50 * 1024 * 1024;
 
             const actualizarAdjuntos = () => {
-                const seleccionados = new Set(
-                    Array.from(selectors).filter((control) => control.checked).map((control) => control.value)
-                );
-                form.querySelectorAll("[data-tipo-adjunto]").forEach((concepto) => {
-                    const visible = seleccionados.has(concepto.dataset.tipoAdjunto);
-                    concepto.hidden = !visible;
-                    const input = concepto.querySelector('input[type="file"]');
-                    if (!visible) input.value = "";
-                    actualizarNombreArchivo(concepto, input);
+                const tarjetas = form.querySelectorAll("[data-tipo-adjunto]");
+                tarjetas.forEach((concepto) => {
+                    concepto.hidden = false;
                 });
-                mensajeVacio.hidden = seleccionados.size > 0;
+                if (mensajeVacio) mensajeVacio.hidden = tarjetas.length > 0;
             };
 
             const actualizarCamposCondicionales = () => {
@@ -494,18 +761,17 @@
                     faltantes.push("La fecha de finalización debe ser posterior a la fecha de ingreso");
                 }
 
-                form.querySelectorAll(".step-contract [data-adjunto-requerido]:checked")
-                    .forEach((concepto) => {
-                        const archivo = form.querySelector(
-                            `[name="archivo-${concepto.value}"]`
-                        );
-                        const adjuntoActual = tiposAdjuntosVigentes.has(concepto.value);
+                form.querySelectorAll(".step-contract [data-tipo-adjunto]")
+                    .forEach((tarjeta) => {
+                        const idTipo = tarjeta.dataset.tipoAdjunto;
+                        const archivo = tarjeta.querySelector('input[type="file"]');
+                        const adjuntoActual = tiposAdjuntosVigentes.has(idTipo);
                         const archivosSeleccionados = Array.from(archivo?.files || []);
                         const archivosValidos = archivosSeleccionados.length > 0
                             && archivosSeleccionados.every((item) =>
                                 item.name.toLowerCase().endsWith(".pdf"));
                         if (!adjuntoActual && !archivosValidos) {
-                            const nombre = concepto.closest("label")?.querySelector("span:last-child")
+                            const nombre = tarjeta.querySelector(".rrhh-upload-copy strong")
                                 ?.textContent.trim();
                             faltantes.push(`Adjunta ${nombre || "el documento requerido"}`);
                         }
@@ -527,27 +793,9 @@
                 return faltantes;
             };
 
-            const actualizarNombreArchivo = (concepto, input) => {
-                const estado = concepto.querySelector(".rrhh-upload-selection");
-                if (!estado) return;
-                const seleccionados = Array.from(input.files || []);
-                estado.textContent = seleccionados.length === 0
-                    ? "Ningún archivo seleccionado"
-                    : seleccionados.length === 1
-                        ? seleccionados[0].name
-                        : `${seleccionados.length} archivos: ${seleccionados.map((archivo) => archivo.name).join(", ")}`;
-            };
-
-            selectors.forEach((control) => control.addEventListener("change", () => {
+            form.addEventListener("rrhh-adjuntos-actualizados", () => {
                 actualizarAdjuntos();
                 actualizarEstadoCompletar();
-            }));
-            form.querySelectorAll("[data-tipo-adjunto] input[type='file']").forEach((input) => {
-                input.addEventListener("change", () => {
-                    actualizarNombreArchivo(input.closest("[data-tipo-adjunto]"), input);
-                    error.hidden = true;
-                    actualizarEstadoCompletar();
-                });
             });
             camposContratacion.forEach((campo) => {
                 campo.addEventListener("input", actualizarEstadoCompletar);
@@ -584,7 +832,9 @@
                         return;
                     }
                 }
-                const seleccionados = Array.from(archivos)
+                const seleccionados = Array.from(
+                    form.querySelectorAll('input[type="file"][name^="archivo-"]')
+                )
                     .flatMap((control) => Array.from(control.files));
                 const excedeIndividual = seleccionados.some((archivo) => archivo.size > maximoArchivo);
                 const total = seleccionados.reduce((suma, archivo) => suma + archivo.size, 0);

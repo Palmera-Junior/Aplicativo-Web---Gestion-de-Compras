@@ -1,6 +1,5 @@
 package com.palmera_junior.gestion_compras.controller;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,15 +42,14 @@ import com.palmera_junior.gestion_compras.entity.Sede;
 import com.palmera_junior.gestion_compras.entity.CentroCosto;
 import com.palmera_junior.gestion_compras.entity.Usuario;
 import com.palmera_junior.gestion_compras.rrhh.entity.Area;
+import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 import com.palmera_junior.gestion_compras.rrhh.entity.Afp;
 import com.palmera_junior.gestion_compras.rrhh.entity.Arl;
 import com.palmera_junior.gestion_compras.rrhh.entity.CajaCompensacion;
-import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 import com.palmera_junior.gestion_compras.rrhh.entity.EntidadBancaria;
 import com.palmera_junior.gestion_compras.rrhh.entity.Eps;
 import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoAdjunto;
 import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleado;
-import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoAdjuntoRequerido;
 import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoHistorialEstado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EtapaAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoEmpleado;
@@ -183,6 +182,61 @@ public class RecursosHumanosController {
         return "recursos-humanos-dashboard";
     }
 
+    @GetMapping("/recursos-humanos/catalogos/areas/{areaId}/cargos")
+    @PreAuthorize("hasAnyAuthority('PERM_RRHH_VER', 'PERM_RRHH_GESTIONAR', 'PERM_RRHH_APROBAR', "
+            + "'PERM_RRHH_REGISTRO_EDITAR', 'PERM_RRHH_PERFIL_EDITAR', 'PERM_RRHH_CONTRATO_TERMINAR', "
+            + "'PERM_RRHH_CONTRATO_ANULAR', 'PERM_RRHH_ASIGNACIONES_GESTIONAR', 'PERM_RRHH_QR_GESTIONAR')")
+    @ResponseBody
+    public List<OpcionCatalogoRrhh> cargosPorArea(@PathVariable Integer areaId) {
+        return cargoRepository.findDistinctByAreas_IdAndActivoTrueOrderByNombreAsc(areaId).stream()
+                .map(cargo -> new OpcionCatalogoRrhh(cargo.getId(), cargo.getNombre()))
+                .toList();
+    }
+
+    @GetMapping("/recursos-humanos/catalogos/cargos/{cargoId}/herramientas")
+    @PreAuthorize("hasAnyAuthority('PERM_RRHH_VER', 'PERM_RRHH_GESTIONAR', 'PERM_RRHH_APROBAR', "
+            + "'PERM_RRHH_REGISTRO_EDITAR', 'PERM_RRHH_PERFIL_EDITAR', 'PERM_RRHH_CONTRATO_TERMINAR', "
+            + "'PERM_RRHH_CONTRATO_ANULAR', 'PERM_RRHH_ASIGNACIONES_GESTIONAR', 'PERM_RRHH_QR_GESTIONAR')")
+    @ResponseBody
+    public List<OpcionCatalogoRrhh> herramientasPorCargo(@PathVariable Integer cargoId) {
+        return asignacionHerramientaService.listarCatalogoActivoPorCargo(cargoId).stream()
+                .map(herramienta -> new OpcionCatalogoRrhh(
+                        herramienta.getIdHerramienta(), herramienta.getNombre()))
+                .toList();
+    }
+
+    @GetMapping("/recursos-humanos/catalogos/cargos/{cargoId}/conceptos")
+    @PreAuthorize("hasAnyAuthority('PERM_RRHH_VER', 'PERM_RRHH_GESTIONAR', 'PERM_RRHH_APROBAR', "
+            + "'PERM_RRHH_REGISTRO_EDITAR', 'PERM_RRHH_PERFIL_EDITAR', 'PERM_RRHH_CONTRATO_TERMINAR', "
+            + "'PERM_RRHH_CONTRATO_ANULAR', 'PERM_RRHH_ASIGNACIONES_GESTIONAR', 'PERM_RRHH_QR_GESTIONAR')")
+    @ResponseBody
+    public List<OpcionConceptoRrhh> conceptosPorCargo(
+            @PathVariable Integer cargoId,
+            @RequestParam EtapaAdjuntoEmpleado etapa) {
+        return registroWorkflow.listarConceptosAsignados(cargoId, etapa).stream()
+                .map(tipo -> new OpcionConceptoRrhh(
+                        tipo.getIdTipoAdjuntoEmpleado(),
+                        tipo.getDescripcion(),
+                        tipo.isPermiteMultiplesVigentes(),
+                        tipo.getGrupo()))
+                .toList();
+    }
+
+    @GetMapping("/recursos-humanos/catalogos/cargos/{cargoId}/documentos")
+    @PreAuthorize("hasAnyAuthority('PERM_RRHH_VER', 'PERM_RRHH_GESTIONAR', 'PERM_RRHH_APROBAR', "
+            + "'PERM_RRHH_REGISTRO_EDITAR', 'PERM_RRHH_PERFIL_EDITAR', 'PERM_RRHH_CONTRATO_TERMINAR', "
+            + "'PERM_RRHH_CONTRATO_ANULAR', 'PERM_RRHH_ASIGNACIONES_GESTIONAR', 'PERM_RRHH_QR_GESTIONAR')")
+    @ResponseBody
+    public List<OpcionConceptoRrhh> documentosPorCargo(@PathVariable Integer cargoId) {
+        return registroWorkflow.listarTodosConceptosAsignados(cargoId).stream()
+                .map(tipo -> new OpcionConceptoRrhh(
+                        tipo.getIdTipoAdjuntoEmpleado(),
+                        tipo.getDescripcion(),
+                        tipo.isPermiteMultiplesVigentes(),
+                        tipo.getGrupo()))
+                .toList();
+    }
+
     public String principal(
             Integer empleadoId,
             Integer editarEmpleadoId,
@@ -281,8 +335,6 @@ public class RecursosHumanosController {
 
         model.addAttribute("empleados", empleados);
         model.addAttribute("contratosVigentesPorEmpleado", contratosVigentesPorEmpleado);
-        model.addAttribute("herramientasCatalogo",
-                asignacionHerramientaService.listarCatalogoActivo());
         model.addAttribute("asignacionesHerramientas", List.of());
         model.addAttribute("puedeGestionar", permisos.contains("RRHH_GESTIONAR"));
         model.addAttribute("puedeGestionarAsignaciones",
@@ -320,8 +372,6 @@ public class RecursosHumanosController {
         model.addAttribute("areaSeleccionadaId", areaId);
         model.addAttribute("sedeSeleccionadaId", sedeSeleccionada);
         model.addAttribute("sedeFiltroId", sedeSeleccionada == null ? 0 : sedeSeleccionada);
-        model.addAttribute("cargos", cargoRepository.findAll().stream()
-                .filter(Cargo::isActivo).toList());
         model.addAttribute("centrosCosto", centroCostoRepository.findAll());
         model.addAttribute("nivelesEducativos", nivelEducativoRepository.findAll().stream()
                 .filter(NivelEducativo::isActivo).toList());
@@ -350,23 +400,6 @@ public class RecursosHumanosController {
                 ? cajaCompensacionRepository.findAll().stream()
                         .filter(CajaCompensacion::isActivo).toList()
                 : List.of());
-        List<TipoAdjuntoEmpleado> tiposAdjuntoActivos = adjuntoService.listarTiposActivos();
-        Set<GrupoAdjuntoEmpleado> gruposAdjuntos = esEdicionContratacion
-                ? Set.of(GrupoAdjuntoEmpleado.AFILIACIONES, GrupoAdjuntoEmpleado.EVALUACIONES)
-                : Set.of(GrupoAdjuntoEmpleado.INGRESO, GrupoAdjuntoEmpleado.VEHICULO);
-        List<TipoAdjuntoEmpleado> tiposAdjuntoIniciales = tiposAdjuntoActivos.stream()
-                .filter(tipo -> gruposAdjuntos.contains(tipo.getGrupo()))
-                .toList();
-        model.addAttribute("tiposAdjuntoIniciales", tiposAdjuntoIniciales);
-        model.addAttribute("tiposAdjuntoIngreso", tiposAdjuntoIniciales.stream()
-                .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.INGRESO).toList());
-        model.addAttribute("tiposAdjuntoVehiculo", tiposAdjuntoIniciales.stream()
-                .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.VEHICULO).toList());
-        model.addAttribute("tiposAdjuntoContratacion", tiposAdjuntoActivos.stream()
-                .filter(tipo -> Set.of(
-                        GrupoAdjuntoEmpleado.AFILIACIONES, GrupoAdjuntoEmpleado.EVALUACIONES)
-                        .contains(tipo.getGrupo()))
-                .toList());
         if (error != null && !error.isBlank()) {
             model.addAttribute("mensajeError", error);
         }
@@ -382,6 +415,7 @@ public class RecursosHumanosController {
         model.addAttribute("nombreFotoEmpleado", null);
         model.addAttribute("contratosEmpleado", List.of());
         model.addAttribute("contratoVigente", null);
+        model.addAttribute("cargosRenovacion", List.of());
         model.addAttribute("adjuntosFicha", List.of());
         model.addAttribute("tiposDocumentoExpediente", adjuntoService.listarTiposActivos().stream()
                 .filter(tipo -> !"3.8".equals(tipo.getCodigo())).toList());
@@ -425,9 +459,15 @@ public class RecursosHumanosController {
                                 contrato.getIdContratoEmpleado(), adjunto.getIdEmpleadoAdjunto()));
             }
             model.addAttribute("contratosEmpleado", contratos);
-            model.addAttribute("contratoVigente", contratos.stream()
+            ContratoEmpleado contratoVigente = contratos.stream()
                     .filter(contrato -> contrato.getEstado().name().equals("VIGENTE"))
-                    .findFirst().orElse(null));
+                    .findFirst().orElse(null);
+            model.addAttribute("contratoVigente", contratoVigente);
+            model.addAttribute("cargosRenovacion",
+                    contratoVigente == null || contratoVigente.getArea() == null
+                            ? List.of()
+                            : cargoRepository.findDistinctByAreas_IdAndActivoTrueOrderByNombreAsc(
+                                    contratoVigente.getArea().getId()));
             model.addAttribute("adjuntosFicha", adjuntoService.listarPorEmpleado(empleadoId));
             model.addAttribute("contratosDocumento", contratos);
             model.addAttribute("documentosContrato", documentosContrato);
@@ -457,26 +497,19 @@ public class RecursosHumanosController {
                         "El empleado no está disponible para esta etapa de edición");
             }
             model.addAttribute("empleadoEditar", empleado);
-            List<EmpleadoAdjuntoRequerido> requisitos =
-                    adjuntoService.listarRequeridosPorEmpleado(editarEmpleadoId);
             if (!formularioEnFlash) {
                 EmpleadoRegistroForm form = formDesdeEmpleado(empleado);
                 if (esEdicionContratacion) {
                     registroWorkflow.cargarDatosContratacionPendiente(editarEmpleadoId, form);
-                }
-                form.setTiposAdjuntoRequeridos(requisitos.stream()
-                        .filter(requisito -> requisito.getEtapaRequerida()
-                                == (esEdicionContratacion
-                                        ? EtapaAdjuntoEmpleado.CONTRATACION
-                                        : EtapaAdjuntoEmpleado.REGISTRO_INICIAL))
-                        .map(requisito -> requisito.getTipoAdjunto().getIdTipoAdjuntoEmpleado())
-                        .collect(Collectors.toCollection(ArrayList::new)));
-                if (!esEdicionContratacion
-                        && empleado.getEstado() == EstadoEmpleado.REGISTRO_INICIAL) {
-                    form.setHerramientasSolicitadasIds(
-                            asignacionHerramientaService.listarIdsPendientes(editarEmpleadoId));
+                } else {
+                    registroWorkflow.cargarAreaCargoRegistrados(editarEmpleadoId, form);
                 }
                 model.addAttribute("registroEmpleado", form);
+            }
+            if (esEdicionContratacion) {
+                registroWorkflow.cargarAreaCargoRegistrados(
+                        editarEmpleadoId,
+                        (EmpleadoRegistroForm) model.getAttribute("registroEmpleado"));
             }
             List<EmpleadoAdjunto> adjuntos = adjuntoService.listarPorEmpleado(editarEmpleadoId);
             model.addAttribute("adjuntosEmpleado", adjuntos);
@@ -493,16 +526,17 @@ public class RecursosHumanosController {
                     asignacionHerramientaService.listarPorEmpleado(empleadoId));
         }
         EmpleadoRegistroForm registro = (EmpleadoRegistroForm) model.getAttribute("registroEmpleado");
-        List<Integer> tiposSeleccionados = registro == null || registro.getTiposAdjuntoRequeridos() == null
-                ? List.of() : registro.getTiposAdjuntoRequeridos();
-        model.addAttribute("tiposSeleccionados", tiposSeleccionados);
-        model.addAttribute("tiposAdjuntoSeleccionados", tiposAdjuntoIniciales.stream()
-                .filter(tipo -> tiposSeleccionados.contains(tipo.getIdTipoAdjuntoEmpleado()))
-                .toList());
-        model.addAttribute(
-                "herramientasSolicitadasSeleccionadas",
-                registro == null || registro.getHerramientasSolicitadasIds() == null
-                        ? List.of() : registro.getHerramientasSolicitadasIds());
+        Integer areaFormularioId = registro == null ? null : registro.getAreaId();
+        Integer cargoFormularioId = registro == null ? null : registro.getCargoId();
+        model.addAttribute("cargos", areaFormularioId == null
+                ? List.of()
+                : cargoRepository.findDistinctByAreas_IdAndActivoTrueOrderByNombreAsc(areaFormularioId));
+        model.addAttribute("areaFormularioId", areaFormularioId);
+        model.addAttribute("cargoFormularioId", cargoFormularioId);
+        List<TipoAdjuntoEmpleado> tiposAdjuntoConfigurados = cargoFormularioId == null
+                ? List.of()
+                : registroWorkflow.listarTodosConceptosAsignados(cargoFormularioId);
+        model.addAttribute("gruposAdjuntos", agruparAdjuntos(tiposAdjuntoConfigurados));
         return "recursos-humanos-principal";
     }
 
@@ -1193,5 +1227,36 @@ public class RecursosHumanosController {
         }
         return java.text.Normalizer.normalize(valor, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
+    }
+
+    private static List<GrupoAdjuntosRrhh> agruparAdjuntos(
+            List<TipoAdjuntoEmpleado> tiposAdjunto) {
+        return List.of(
+                new GrupoAdjuntosRrhh("INGRESO", "Ingreso", tiposAdjunto.stream()
+                        .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.INGRESO)
+                        .toList()),
+                new GrupoAdjuntosRrhh("VEHICULO", "Vehículo", tiposAdjunto.stream()
+                        .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.VEHICULO)
+                        .toList()),
+                new GrupoAdjuntosRrhh("AFILIACIONES", "Afiliaciones", tiposAdjunto.stream()
+                        .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.AFILIACIONES)
+                        .toList()),
+                new GrupoAdjuntosRrhh("EVALUACIONES", "Evaluaciones", tiposAdjunto.stream()
+                        .filter(tipo -> tipo.getGrupo() == GrupoAdjuntoEmpleado.EVALUACIONES)
+                        .toList()));
+    }
+
+    public record OpcionCatalogoRrhh(Integer id, String nombre) {
+    }
+
+    public record OpcionConceptoRrhh(
+            Integer id,
+            String nombre,
+            boolean permiteMultiplesVigentes,
+            GrupoAdjuntoEmpleado grupo) {
+    }
+
+    public record GrupoAdjuntosRrhh(
+            String codigo, String nombre, List<TipoAdjuntoEmpleado> tipos) {
     }
 }

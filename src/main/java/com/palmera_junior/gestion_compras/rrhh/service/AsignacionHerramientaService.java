@@ -15,11 +15,12 @@ import org.springframework.web.multipart.MultipartFile;
 import com.palmera_junior.gestion_compras.entity.Empleado;
 import com.palmera_junior.gestion_compras.entity.Usuario;
 import com.palmera_junior.gestion_compras.rrhh.entity.AsignacionHerramienta;
+import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoAsignacionHerramienta;
+import com.palmera_junior.gestion_compras.rrhh.entity.EstadoContratoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.Herramienta;
 import com.palmera_junior.gestion_compras.rrhh.repository.AsignacionHerramientaRepository;
-import com.palmera_junior.gestion_compras.rrhh.repository.HerramientaRepository;
 import com.palmera_junior.gestion_compras.service.poliza.IPolizaArchivoStorage;
 
 import lombok.RequiredArgsConstructor;
@@ -29,12 +30,14 @@ import lombok.RequiredArgsConstructor;
 public class AsignacionHerramientaService {
 
     private final AsignacionHerramientaRepository asignacionRepository;
-    private final HerramientaRepository herramientaRepository;
     private final IPolizaArchivoStorage archivoStorage;
+    private final ConfiguracionCargoService configuracionCargoService;
 
     @Transactional(readOnly = true)
-    public List<Herramienta> listarCatalogoActivo() {
-        return herramientaRepository.findAllByActivaTrueOrderByNombreAsc();
+    public List<Herramienta> listarCatalogoActivoPorCargo(Integer idCargo) {
+        return idCargo == null
+                ? List.of()
+                : configuracionCargoService.listarHerramientas(idCargo);
     }
 
     @Transactional(readOnly = true)
@@ -42,41 +45,29 @@ public class AsignacionHerramientaService {
         return asignacionRepository.findAllByEmpleado_IdEmpleadoOrderByEntregadaEnDesc(idEmpleado);
     }
 
-    @Transactional(readOnly = true)
-    public List<Integer> listarIdsPendientes(Integer idEmpleado) {
-        return asignacionRepository
-                .findAllByEmpleado_IdEmpleadoAndEstadoOrderByHerramienta_NombreAsc(
-                        idEmpleado, EstadoAsignacionHerramienta.PENDIENTE)
-                .stream()
-                .map(asignacion -> asignacion.getHerramienta().getIdHerramienta())
-                .toList();
-    }
-
     @Transactional
-    public void sincronizarPendientes(Empleado empleado, List<Integer> idsSolicitados) {
-        if (empleado.getEstado() != EstadoEmpleado.REGISTRO_INICIAL) {
+    public void sincronizarPendientes(ContratoEmpleado contrato) {
+        if (contrato == null || contrato.getEmpleado() == null
+                || contrato.getEmpleado().getEstado() != EstadoEmpleado.PROCESO_CONTRATACION
+                || contrato.getEstado() != EstadoContratoEmpleado.BORRADOR) {
             throw new IllegalStateException(
-                    "Las herramientas solicitadas solo se pueden cambiar durante el registro inicial");
+                    "Las herramientas solicitadas solo se pueden cambiar durante la contratación");
         }
+        Empleado empleado = contrato.getEmpleado();
 
-        Set<Integer> ids = new LinkedHashSet<>();
-        if (idsSolicitados != null) {
-            for (Integer id : idsSolicitados) {
-                if (id == null) {
-                    throw new IllegalArgumentException("La herramienta seleccionada no es válida");
-                }
-                ids.add(id);
-            }
-        }
-
-        Map<Integer, Herramienta> catalogo = new LinkedHashMap<>();
-        herramientaRepository.findAllById(ids).forEach(herramienta ->
-                catalogo.put(herramienta.getIdHerramienta(), herramienta));
-        if (catalogo.size() != ids.size()
-                || catalogo.values().stream().anyMatch(herramienta -> !herramienta.isActiva())) {
+        if (contrato.getCargo() == null) {
             throw new IllegalArgumentException(
-                    "Una de las herramientas seleccionadas ya no está disponible");
+                    "Selecciona un cargo antes de configurar sus asignaciones");
         }
+        List<Herramienta> herramientasPermitidas =
+                configuracionCargoService.listarHerramientas(contrato.getCargo().getId());
+        Set<Integer> ids = new LinkedHashSet<>();
+        Map<Integer, Herramienta> catalogo = new LinkedHashMap<>();
+        herramientasPermitidas.forEach(herramienta ->
+                {
+                    ids.add(herramienta.getIdHerramienta());
+                    catalogo.put(herramienta.getIdHerramienta(), herramienta);
+                });
 
         List<AsignacionHerramienta> pendientes = asignacionRepository
                 .findAllByEmpleado_IdEmpleadoAndEstadoOrderByHerramienta_NombreAsc(

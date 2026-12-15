@@ -75,13 +75,13 @@ public class ContratoEmpleado {
     @Column(name = "numero_cuenta_bancaria", length = 50)
     private String numeroCuentaBancaria;
 
-    @Column(name = "fecha_ingreso", nullable = false)
+    @Column(name = "fecha_ingreso")
     private LocalDate fechaIngreso;
 
     @Column(name = "fecha_fin")
     private LocalDate fechaFin;
 
-    @Column(name = "salario_basico", nullable = false, precision = 10, scale = 2)
+    @Column(name = "salario_basico", precision = 10, scale = 2)
     private BigDecimal salarioBasico;
 
     @Column(name = "auxilio_transporte_aplica", nullable = false)

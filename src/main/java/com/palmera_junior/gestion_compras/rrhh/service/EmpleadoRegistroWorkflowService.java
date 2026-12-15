@@ -23,7 +23,10 @@ import com.palmera_junior.gestion_compras.repository.EmpleadoRepository;
 import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoAdjunto;
 import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoAdjuntoRequerido;
 import com.palmera_junior.gestion_compras.rrhh.entity.EmpleadoAdjuntoRequeridoId;
+import com.palmera_junior.gestion_compras.rrhh.entity.Area;
+import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 import com.palmera_junior.gestion_compras.rrhh.entity.EtapaAdjuntoEmpleado;
+import com.palmera_junior.gestion_compras.rrhh.entity.GrupoAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.CatalogoRrhh;
 import com.palmera_junior.gestion_compras.rrhh.entity.TipoAdjuntoEmpleado;
@@ -56,6 +59,13 @@ public class EmpleadoRegistroWorkflowService {
     private static final BigDecimal MAX_DECIMAL_10_2 = new BigDecimal("99999999.99");
     private static final Set<String> GRUPOS_INICIALES = Set.of("INGRESO", "VEHICULO");
     private static final Set<String> GRUPOS_CONTRATACION = Set.of("AFILIACIONES", "EVALUACIONES");
+    private static final Set<String> GRUPOS_REGISTRO = Set.of(
+            "INGRESO", "VEHICULO", "AFILIACIONES", "EVALUACIONES");
+    private static final Set<GrupoAdjuntoEmpleado> GRUPOS_DOCUMENTALES = Set.of(
+            GrupoAdjuntoEmpleado.INGRESO,
+            GrupoAdjuntoEmpleado.VEHICULO,
+            GrupoAdjuntoEmpleado.AFILIACIONES,
+            GrupoAdjuntoEmpleado.EVALUACIONES);
 
     private final IEmpleadoService empleadoService;
     private final IEmpleadoAdjuntoService adjuntoService;
@@ -76,6 +86,7 @@ public class EmpleadoRegistroWorkflowService {
     private final EntidadBancariaRepository entidadBancariaRepository;
     private final EpsRepository epsRepository;
     private final AfpRepository afpRepository;
+    private final ConfiguracionCargoService configuracionCargoService;
     private final ArlRepository arlRepository;
     private final CajaCompensacionRepository cajaCompensacionRepository;
 
@@ -108,6 +119,10 @@ public class EmpleadoRegistroWorkflowService {
         }
         validarFormulario(form);
         validarCorreoNoDuplicado(form.getCorreoElectronico(), form.getIdEmpleado());
+        AreaCargoSeleccion seleccion = resolverAreaCargo(form.getAreaId(), form.getCargoId());
+        if (seleccion.area() == null) {
+            throw new IllegalArgumentException("Selecciona el área y el cargo del empleado");
+        }
         Empleado empleado = mapearEmpleado(form);
         if (!nuevo) {
             validarDocumentoNoDuplicado(empleado, form.getIdEmpleado());
@@ -118,12 +133,26 @@ public class EmpleadoRegistroWorkflowService {
             empleado = empleadoService.crearRegistroInicial(empleado, actor);
         }
         empleadoFotoService.guardar(empleado, form.getFoto());
-        asignacionHerramientaService.sincronizarPendientes(
-                empleado, form.getHerramientasSolicitadasIds());
+        guardarAreaCargoEnBorrador(empleado, seleccion);
+        List<TipoAdjuntoEmpleado> tiposAsignados =
+                listarTodosConceptosAsignados(seleccion.cargo().getId());
+        List<Integer> tiposRequeridosIniciales = tiposAsignados.stream()
+                .filter(tipo -> GRUPOS_INICIALES.contains(tipo.getGrupo().name()))
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
+        List<Integer> tiposRequeridosContratacion = tiposAsignados.stream()
+                .filter(tipo -> GRUPOS_CONTRATACION.contains(tipo.getGrupo().name()))
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
         guardarRequisitos(
-                empleado, form.getTiposAdjuntoRequeridos(), EtapaAdjuntoEmpleado.REGISTRO_INICIAL);
+                empleado, tiposRequeridosIniciales, EtapaAdjuntoEmpleado.REGISTRO_INICIAL);
+        guardarRequisitos(
+                empleado, tiposRequeridosContratacion, EtapaAdjuntoEmpleado.CONTRATACION);
         guardarAdjuntos(
-                empleado, archivos, form.getTiposAdjuntoRequeridos(),
+                empleado, archivos,
+                tiposAsignados.stream()
+                        .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                        .toList(),
                 EtapaAdjuntoEmpleado.REGISTRO_INICIAL);
         if (nuevo) {
             correoOutboxService.registrarNotificacionesRegistroInicial(empleado);
@@ -139,6 +168,28 @@ public class EmpleadoRegistroWorkflowService {
                 .ifPresent(contrato -> copiarContratoAlFormulario(contrato, form));
     }
 
+    @Transactional(readOnly = true)
+    public void cargarAreaCargoRegistrados(Integer idEmpleado, EmpleadoRegistroForm form) {
+        contratoRepository
+                .findFirstByEmpleado_IdEmpleadoAndEstadoOrderByIdContratoEmpleadoDesc(
+                        idEmpleado, EstadoContratoEmpleado.BORRADOR)
+                .ifPresent(contrato -> copiarAreaCargoAlFormulario(contrato, form));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TipoAdjuntoEmpleado> listarConceptosAsignados(
+            Integer cargoId, EtapaAdjuntoEmpleado etapa) {
+        Set<GrupoAdjuntoEmpleado> grupos = etapa == EtapaAdjuntoEmpleado.REGISTRO_INICIAL
+                ? GRUPOS_DOCUMENTALES
+                : Set.of(GrupoAdjuntoEmpleado.AFILIACIONES, GrupoAdjuntoEmpleado.EVALUACIONES);
+        return configuracionCargoService.listarConceptos(cargoId, grupos);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TipoAdjuntoEmpleado> listarTodosConceptosAsignados(Integer cargoId) {
+        return configuracionCargoService.listarConceptos(cargoId, GRUPOS_DOCUMENTALES);
+    }
+
     @Transactional
     public Empleado guardarAvanceContratacion(
             Integer idEmpleado,
@@ -152,11 +203,22 @@ public class EmpleadoRegistroWorkflowService {
         validarMinimosBorrador(contrato);
         contrato.setEmpleado(empleado);
         contrato.setEstado(EstadoContratoEmpleado.BORRADOR);
+        asignacionHerramientaService.sincronizarPendientes(contrato);
+        List<Integer> tiposRequeridos = listarConceptosAsignados(
+                        contrato.getCargo().getId(), EtapaAdjuntoEmpleado.CONTRATACION)
+                .stream()
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
+        List<Integer> tiposAsignados = listarTodosConceptosAsignados(
+                        contrato.getCargo().getId())
+                .stream()
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
         guardarRequisitos(
-                empleado, form.getTiposAdjuntoRequeridos(),
+                empleado, tiposRequeridos,
                 EtapaAdjuntoEmpleado.CONTRATACION);
         guardarAdjuntos(
-                empleado, archivos, form.getTiposAdjuntoRequeridos(),
+                empleado, archivos, tiposAsignados,
                 EtapaAdjuntoEmpleado.CONTRATACION);
         contratoRepository.save(contrato);
         return empleado;
@@ -173,19 +235,34 @@ public class EmpleadoRegistroWorkflowService {
         ContratoEmpleado contrato = obtenerContratoBorrador(idEmpleado, form);
         mapearContrato(form, contrato);
         contrato.setEmpleado(empleado);
+        asignacionHerramientaService.sincronizarPendientes(contrato);
+        List<Integer> tiposRequeridos = listarConceptosAsignados(
+                        contrato.getCargo().getId(), EtapaAdjuntoEmpleado.CONTRATACION)
+                .stream()
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
+        List<Integer> tiposAsignados = listarTodosConceptosAsignados(
+                        contrato.getCargo().getId())
+                .stream()
+                .map(TipoAdjuntoEmpleado::getIdTipoAdjuntoEmpleado)
+                .toList();
         guardarRequisitos(
-                empleado, form.getTiposAdjuntoRequeridos(), EtapaAdjuntoEmpleado.CONTRATACION);
+                empleado, tiposRequeridos, EtapaAdjuntoEmpleado.CONTRATACION);
         guardarAdjuntos(
-                empleado, archivos, form.getTiposAdjuntoRequeridos(),
+                empleado, archivos, tiposAsignados,
                 EtapaAdjuntoEmpleado.CONTRATACION);
         Empleado completado =
                 empleadoService.completarRegistro(empleado.getIdEmpleado(), contrato, actor);
-        asociarAdjuntosAlContrato(empleado, contrato, form.getTiposAdjuntoRequeridos());
+        asociarAdjuntosAlContrato(empleado, contrato, tiposRequeridos);
         return completado;
     }
 
     private ContratoEmpleado mapearContrato(
             EmpleadoRegistroForm form, ContratoEmpleado contrato) {
+        if (contrato.getArea() == null || contrato.getCargo() == null) {
+            throw new IllegalStateException(
+                    "El borrador contractual no tiene el área y el cargo del registro inicial");
+        }
         ValidacionDatosEmpleado.validarFechaIngresoNoPasada(form.getFechaIngreso());
         ValidacionDatosEmpleado.validarSoloDigitos(
                 form.getNumeroCuentaBancaria(), "El número de cuenta bancaria");
@@ -204,12 +281,6 @@ public class EmpleadoRegistroWorkflowService {
                 form.getTipoContratoId(), tipoContratoRepository, "tipo de contrato"));
         contrato.setTipoPago(buscarCatalogoOpcional(
                 form.getTipoPagoId(), tipoPagoRepository, "tipo de pago"));
-        contrato.setArea(form.getAreaId() == null ? null : areaRepository
-                .findByIdAndActivoTrue(form.getAreaId())
-                .orElseThrow(() -> new IllegalArgumentException("Selecciona un área activa")));
-        contrato.setCargo(form.getCargoId() == null ? null : cargoRepository
-                .findByIdAndActivoTrue(form.getCargoId())
-                .orElseThrow(() -> new IllegalArgumentException("Selecciona un cargo activo")));
         contrato.setEntidadBancaria(buscarCatalogoOpcional(
                 form.getEntidadBancariaId(), entidadBancariaRepository, "entidad bancaria"));
         contrato.setNumeroCuentaBancaria(normalizar(form.getNumeroCuentaBancaria()));
@@ -309,8 +380,12 @@ public class EmpleadoRegistroWorkflowService {
         form.setVersionContrato(contrato.getVersion());
         form.setTipoContratoId(contrato.getTipoContrato() == null
                 ? null : contrato.getTipoContrato().getId());
-        form.setAreaId(contrato.getArea() == null ? null : contrato.getArea().getId());
-        form.setCargoId(contrato.getCargo() == null ? null : contrato.getCargo().getId());
+        if (contrato.getArea() != null) {
+            form.setAreaId(contrato.getArea().getId());
+        }
+        if (contrato.getCargo() != null) {
+            form.setCargoId(contrato.getCargo().getId());
+        }
         form.setTipoPagoId(contrato.getTipoPago() == null
                 ? null : contrato.getTipoPago().getId());
         form.setEntidadBancariaId(contrato.getEntidadBancaria() == null
@@ -333,6 +408,12 @@ public class EmpleadoRegistroWorkflowService {
                 ? null : contrato.getCajaCompensacion().getId());
         form.setCondicionesEspecialesAplica(contrato.isCondicionesEspecialesAplica());
         form.setCondicionesEspeciales(contrato.getCondicionesEspeciales());
+    }
+
+    private static void copiarAreaCargoAlFormulario(
+            ContratoEmpleado contrato, EmpleadoRegistroForm form) {
+        form.setAreaId(contrato.getArea() == null ? null : contrato.getArea().getId());
+        form.setCargoId(contrato.getCargo() == null ? null : contrato.getCargo().getId());
     }
 
     private void asociarAdjuntosAlContrato(
@@ -396,6 +477,44 @@ public class EmpleadoRegistroWorkflowService {
         return empleado;
     }
 
+    private AreaCargoSeleccion resolverAreaCargo(Integer areaId, Integer cargoId) {
+        if (areaId == null && cargoId == null) {
+            return new AreaCargoSeleccion(null, null);
+        }
+        if (areaId == null || cargoId == null) {
+            throw new IllegalArgumentException("Selecciona un área y un cargo relacionados");
+        }
+        var area = areaRepository.findByIdAndActivoTrue(areaId)
+                .orElseThrow(() -> new IllegalArgumentException("Selecciona un área activa"));
+        var cargo = cargoRepository.findByIdAndActivoTrue(cargoId)
+                .orElseThrow(() -> new IllegalArgumentException("Selecciona un cargo activo"));
+        if (!cargoRepository.existsByIdAndAreas_Id(cargoId, areaId)) {
+            throw new IllegalArgumentException("El cargo seleccionado no pertenece al área");
+        }
+        return new AreaCargoSeleccion(area, cargo);
+    }
+
+    private record AreaCargoSeleccion(
+            Area area, Cargo cargo) {
+    }
+
+    private void guardarAreaCargoEnBorrador(
+            Empleado empleado, AreaCargoSeleccion seleccion) {
+        if (empleado == null || empleado.getIdEmpleado() == null
+                || seleccion == null || seleccion.area() == null || seleccion.cargo() == null) {
+            throw new IllegalArgumentException("Selecciona el área y el cargo del empleado");
+        }
+        ContratoEmpleado borrador = contratoRepository
+                .findFirstByEmpleado_IdEmpleadoAndEstadoOrderByIdContratoEmpleadoDesc(
+                        empleado.getIdEmpleado(), EstadoContratoEmpleado.BORRADOR)
+                .orElseGet(ContratoEmpleado::new);
+        borrador.setEmpleado(empleado);
+        borrador.setArea(seleccion.area());
+        borrador.setCargo(seleccion.cargo());
+        borrador.setEstado(EstadoContratoEmpleado.BORRADOR);
+        contratoRepository.save(borrador);
+    }
+
     private void guardarRequisitos(
             Empleado empleado, List<Integer> idsTipos, EtapaAdjuntoEmpleado etapa) {
         List<Integer> seleccionados = idsTipos == null ? List.of() : idsTipos.stream().distinct().toList();
@@ -439,8 +558,7 @@ public class EmpleadoRegistroWorkflowService {
         }
         Set<Integer> idsTiposRequeridos = tiposRequeridos == null
                 ? Set.of() : new HashSet<>(tiposRequeridos);
-        Set<String> gruposPermitidos = etapa == EtapaAdjuntoEmpleado.REGISTRO_INICIAL
-                ? GRUPOS_INICIALES : GRUPOS_CONTRATACION;
+        Set<String> gruposPermitidos = GRUPOS_REGISTRO;
         for (Map.Entry<String, List<MultipartFile>> entry : archivos.entrySet()) {
             String nombreCampo = entry.getKey();
             if (!nombreCampo.startsWith("archivo-")) {
@@ -459,8 +577,8 @@ public class EmpleadoRegistroWorkflowService {
                     .toList();
             if (!archivosTipo.isEmpty() && !idsTiposRequeridos.contains(idTipo)) {
                 throw new IllegalArgumentException(
-                        "Selecciona el concepto " + tipo.getDescripcion()
-                                + " en Configuración antes de adjuntar archivos");
+                        "El concepto " + tipo.getDescripcion()
+                                + " no está asignado al cargo seleccionado");
             }
             if (!tipo.isPermiteMultiplesVigentes() && archivosTipo.size() > 1) {
                 throw new IllegalArgumentException(

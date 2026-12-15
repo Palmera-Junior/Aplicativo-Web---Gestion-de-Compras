@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Gestión de cargos | Gestión de Compras</title>
+    <link rel="icon" type="image/png" th:href="@{/imgs/logo1.png}">
+    <link rel="stylesheet" th:href="@{/css/compras.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/catalogos.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion-cargos.css(v=1)}">
+    <link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap">
+</head>
+<body>
+    <header th:replace="~{fragments/encabezado :: administracion}"></header>
+    <div th:replace="~{fragments/navegacion :: principal('admin')}"></div>
+    <main class="dashboard-container catalogo-page permission-management-page">
+        <div th:replace="~{fragments/encabezado :: mensajes}"></div>
+        <section class="admin-grid">
+            <article class="card admin-card">
+                <nav class="permission-tabs view-tabs" aria-label="Gestión de cargos">
+                    <a th:href="@{/admin/catalogos/gestion-cargos(vista='areas')}" class="view-tab"
+                       th:classappend="${vistaGestionCargos == 'areas' ? ' active' : ''}"
+                       th:attr="aria-current=${vistaGestionCargos == 'areas' ? 'page' : null}">
+                        <span class="material-symbols" aria-hidden="true">account_tree</span>Áreas
+                    </a>
+                    <a th:href="@{/admin/catalogos/gestion-cargos(vista='cargos')}" class="view-tab"
+                       th:classappend="${vistaGestionCargos == 'cargos' ? ' active' : ''}"
+                       th:attr="aria-current=${vistaGestionCargos == 'cargos' ? 'page' : null}">
+                        <span class="material-symbols" aria-hidden="true">badge</span>Cargos
+                    </a>
+                    <a th:href="@{/admin/catalogos/gestion-cargos(vista='conceptos')}" class="view-tab"
+                       th:classappend="${vistaGestionCargos == 'conceptos' ? ' active' : ''}"
+                       th:attr="aria-current=${vistaGestionCargos == 'conceptos' ? 'page' : null}">
+                        <span class="material-symbols" aria-hidden="true">description</span>Conceptos
+                    </a>
+                    <a th:href="@{/admin/catalogos/gestion-cargos(vista='asignaciones')}" class="view-tab"
+                       th:classappend="${vistaGestionCargos == 'asignaciones' ? ' active' : ''}"
+                       th:attr="aria-current=${vistaGestionCargos == 'asignaciones' ? 'page' : null}">
+                        <span class="material-symbols" aria-hidden="true">inventory_2</span>Asignaciones
+                    </a>
+                </nav>
+                <div class="section-panel-header accent-blue">
+                    <span class="material-symbols" aria-hidden="true">work</span>
+                    <div class="section-panel-copy">
+                        <h1>Gestión de cargos</h1>
+                        <p>Administra áreas, cargos y sus requisitos documentales y asignaciones.</p>
+                    </div>
+                </div>
+
+                <section th:if="${vistaGestionCargos == 'areas'}" class="permission-management-content">
+                    <div class="gestion-cargos-toolbar">
+                        <div>
+                            <span class="gestion-cargos-eyebrow">Estructura organizacional</span>
+                            <h2>Áreas</h2>
+                            <p>Organiza las áreas disponibles para relacionarlas con los cargos.</p>
+                        </div>
+                        <div class="gestion-cargos-toolbar-actions">
+                            <span class="gestion-cargos-total"><strong th:text="${areas.size()}">0</strong> áreas registradas</span>
+                            <button type="button" class="btn-primary catalog-create-button"
+                                    data-gestion-crear="area">
+                                <span class="material-symbols" aria-hidden="true">add</span>Nueva área
+                            </button>
+                        </div>
+                    </div>
+                    <div class="filtros-section gestion-cargos-filters">
+                        <span class="filtro-icon"><span class="material-symbols-outlined" aria-hidden="true">search</span></span>
+                        <input type="search" class="input-control filtro-busqueda"
+                               data-gestion-buscar placeholder="Buscar por código o nombre..."
+                               aria-label="Buscar áreas">
+                        <select class="input-control filtro-select" data-gestion-estado
+                                aria-label="Filtrar áreas por estado">
+                            <option value="">Todos los estados</option>
+                            <option value="activo">Activas</option>
+                            <option value="inactivo">Inactivas</option>
+                        </select>
+                        <button type="button" class="btn-secondary btn-limpiar-filtro"
+                                data-gestion-limpiar title="Limpiar filtros" aria-label="Limpiar filtros">
+                            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                        </button>
+                    </div>
+                    <div class="admin-list">
+                        <div class="tabla-card">
+                            <div class="table-responsive">
+                                <table class="data-table admin-table gestion-cargos-table">
+                                    <thead><tr><th>Código</th><th>Área</th><th>Estado</th><th class="actions">Acciones</th></tr></thead>
+                                    <tbody>
+                                        <tr th:each="area : ${areas}" data-gestion-fila
+                                            th:attr="data-estado=${area.activo ? 'activo' : 'inactivo'}">
+                                            <td><span class="gestion-cargos-code" th:text="${area.codigo}">COD</span></td>
+                                            <td><strong class="gestion-cargos-record-name" th:text="${area.nombre}">Área</strong></td>
+                                            <td><span class="gestion-cargos-status"
+                                                      th:classappend="${area.activo ? ' is-active' : ' is-inactive'}">
+                                                <span class="material-symbols" aria-hidden="true"
+                                                      th:text="${area.activo ? 'check_circle' : 'pause_circle'}">check_circle</span>
+                                                <span th:text="${area.activo ? 'Activa' : 'Inactiva'}">Activa</span>
+                                            </span></td>
+                                            <td class="actions gestion-cargos-actions">
+                                                <a class="btn-icon edit"
+                                                   th:href="@{/admin/catalogos/gestion-cargos(vista='areas',editarAreaId=${area.id})}"
+                                                   title="Editar área" th:attr="aria-label='Editar área ' + ${area.nombre}">
+                                                    <span class="material-symbols" aria-hidden="true">edit</span>
+                                                </a>
+                                                <form th:action="@{/admin/catalogos/gestion-cargos/areas/estado}" method="post">
+                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                    <input type="hidden" name="id" th:value="${area.id}">
+                                                    <input type="hidden" name="activo" th:value="${!area.activo}">
+                                                    <button class="btn-icon gestion-cargos-toggle"
+                                                            th:classappend="${area.activo ? '' : ' is-inactive'}"
+                                                            type="submit"
+                                                            th:title="${area.activo ? 'Desactivar área' : 'Activar área'}"
+                                                            th:attr="aria-label=${area.activo ? 'Desactivar área ' + area.nombre : 'Activar área ' + area.nombre}">
+                                                        <span class="material-symbols" aria-hidden="true"
+                                                              th:text="${area.activo ? 'toggle_on' : 'toggle_off'}">toggle_on</span>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(areas)}" class="gestion-cargos-empty-row">
+                                            <td colspan="4">Aún no hay áreas registradas.</td>
+                                        </tr>
+                                        <tr data-gestion-sin-resultados hidden class="gestion-cargos-empty-row">
+                                            <td colspan="4">No encontramos áreas con esos filtros.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-card catalog-drawer" data-entity="area" hidden
+                         th:attr="data-edicion=${areaForm.id != null}">
+                        <form th:action="@{/admin/catalogos/gestion-cargos/areas}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="id" th:value="${areaForm.id}">
+                            <div class="form-grid-2">
+                                <label class="form-group">Código del área
+                                    <input class="input-control" name="codigo" maxlength="30"
+                                           th:value="${areaForm.codigo}" placeholder="Ej. ADM" required>
+                                </label>
+                                <label class="form-group">Nombre del área
+                                    <input class="input-control" name="nombre" maxlength="100"
+                                           th:value="${areaForm.nombre}" placeholder="Ej. Administrativa" required>
+                                </label>
+                                <label class="checkbox-chip">
+                                    <input type="checkbox" name="activo" value="true"
+                                           th:checked="${areaForm.activo}">
+                                    <span>Área activa</span>
+                                </label>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-cancel" type="button" data-gestion-cerrar>Cancelar</button>
+                                <button class="btn-primary" type="submit">
+                                    <span class="material-symbols" aria-hidden="true">save</span>Guardar área
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section th:if="${vistaGestionCargos == 'cargos'}" class="permission-management-content">
+                    <div class="gestion-cargos-toolbar">
+                        <div>
+                            <span class="gestion-cargos-eyebrow">Estructura organizacional</span>
+                            <h2>Cargos</h2>
+                            <p>Define los cargos y las áreas donde se encuentran disponibles.</p>
+                        </div>
+                        <div class="gestion-cargos-toolbar-actions">
+                            <span class="gestion-cargos-total"><strong th:text="${cargos.size()}">0</strong> cargos registrados</span>
+                            <button type="button" class="btn-primary catalog-create-button"
+                                    data-gestion-crear="cargo">
+                                <span class="material-symbols" aria-hidden="true">add</span>Nuevo cargo
+                            </button>
+                        </div>
+                    </div>
+                    <div class="filtros-section gestion-cargos-filters">
+                        <span class="filtro-icon"><span class="material-symbols-outlined" aria-hidden="true">search</span></span>
+                        <input type="search" class="input-control filtro-busqueda"
+                               data-gestion-buscar placeholder="Buscar por código, nombre o área..."
+                               aria-label="Buscar cargos">
+                        <select class="input-control filtro-select" data-gestion-estado
+                                aria-label="Filtrar cargos por estado">
+                            <option value="">Todos los estados</option>
+                            <option value="activo">Activos</option>
+                            <option value="inactivo">Inactivos</option>
+                        </select>
+                        <button type="button" class="btn-secondary btn-limpiar-filtro"
+                                data-gestion-limpiar title="Limpiar filtros" aria-label="Limpiar filtros">
+                            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                        </button>
+                    </div>
+                    <div class="admin-list">
+                        <div class="tabla-card">
+                            <div class="table-responsive">
+                                <table class="data-table admin-table gestion-cargos-table">
+                                    <thead><tr><th>Código</th><th>Cargo</th><th>Áreas relacionadas</th><th>Estado</th><th class="actions">Acciones</th></tr></thead>
+                                    <tbody>
+                                        <tr th:each="cargo : ${cargos}" data-gestion-fila
+                                            th:attr="data-estado=${cargo.activo ? 'activo' : 'inactivo'}">
+                                            <td><span class="gestion-cargos-code" th:text="${cargo.codigo}">COD</span></td>
+                                            <td><strong class="gestion-cargos-record-name" th:text="${cargo.nombre}">Cargo</strong></td>
+                                            <td>
+                                                <div class="gestion-cargos-area-list">
+                                                    <span class="gestion-cargos-area-chip" th:each="area : ${cargo.areas}"
+                                                          th:text="${area.nombre}">Área</span>
+                                                    <span class="gestion-cargos-no-area" th:if="${#lists.isEmpty(cargo.areas)}">Sin áreas</span>
+                                                </div>
+                                            </td>
+                                            <td><span class="gestion-cargos-status"
+                                                      th:classappend="${cargo.activo ? ' is-active' : ' is-inactive'}">
+                                                <span class="material-symbols" aria-hidden="true"
+                                                      th:text="${cargo.activo ? 'check_circle' : 'pause_circle'}">check_circle</span>
+                                                <span th:text="${cargo.activo ? 'Activo' : 'Inactivo'}">Activo</span>
+                                            </span></td>
+                                            <td class="actions gestion-cargos-actions">
+                                                <a class="btn-icon edit"
+                                                   th:href="@{/admin/catalogos/gestion-cargos(vista='cargos',editarCargoId=${cargo.id})}"
+                                                   title="Editar cargo" th:attr="aria-label='Editar cargo ' + ${cargo.nombre}">
+                                                    <span class="material-symbols" aria-hidden="true">edit</span>
+                                                </a>
+                                                <form th:action="@{/admin/catalogos/gestion-cargos/cargos/estado}" method="post">
+                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                    <input type="hidden" name="id" th:value="${cargo.id}">
+                                                    <input type="hidden" name="activo" th:value="${!cargo.activo}">
+                                                    <button class="btn-icon gestion-cargos-toggle"
+                                                            th:classappend="${cargo.activo ? '' : ' is-inactive'}"
+                                                            type="submit"
+                                                            th:title="${cargo.activo ? 'Desactivar cargo' : 'Activar cargo'}"
+                                                            th:attr="aria-label=${cargo.activo ? 'Desactivar cargo ' + cargo.nombre : 'Activar cargo ' + cargo.nombre}">
+                                                        <span class="material-symbols" aria-hidden="true"
+                                                              th:text="${cargo.activo ? 'toggle_on' : 'toggle_off'}">toggle_on</span>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(cargos)}" class="gestion-cargos-empty-row">
+                                            <td colspan="5">Aún no hay cargos registrados.</td>
+                                        </tr>
+                                        <tr data-gestion-sin-resultados hidden class="gestion-cargos-empty-row">
+                                            <td colspan="5">No encontramos cargos con esos filtros.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-card catalog-drawer" data-entity="cargo" hidden
+                         th:attr="data-edicion=${cargoForm.id != null}">
+                        <form th:action="@{/admin/catalogos/gestion-cargos/cargos}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="id" th:value="${cargoForm.id}">
+                            <div class="form-grid-2">
+                                <label class="form-group">Código del cargo
+                                    <input class="input-control" name="codigo" maxlength="30"
+                                           th:value="${cargoForm.codigo}" placeholder="Ej. AUX-ADM" required>
+                                </label>
+                                <label class="form-group">Nombre del cargo
+                                    <input class="input-control" name="nombre" maxlength="100"
+                                           th:value="${cargoForm.nombre}" placeholder="Ej. Auxiliar administrativo" required>
+                                </label>
+                                <fieldset class="gestion-cargos-area-picker form-group full-width">
+                                    <legend class="form-label">Áreas relacionadas <span aria-hidden="true">*</span></legend>
+                                    <p class="gestion-cargos-help">Selecciona al menos un área activa para este cargo.</p>
+                                    <div class="sede-checkbox-grid">
+                                        <label th:each="area : ${areasActivas}" class="checkbox-chip">
+                                            <input type="checkbox" name="areaIds" th:value="${area.id}"
+                                                   th:checked="${cargoFormAreaIds.contains(area.id)}">
+                                            <span th:text="${area.nombre}">Área</span>
+                                        </label>
+                                        <span th:if="${#lists.isEmpty(areasActivas)}" class="gestion-cargos-no-area">
+                                            Crea primero un área activa para poder asignarla.
+                                        </span>
+                                    </div>
+                                </fieldset>
+                                <label class="checkbox-chip">
+                                    <input type="checkbox" name="activo" value="true"
+                                           th:checked="${cargoForm.activo}">
+                                    <span>Cargo activo</span>
+                                </label>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-cancel" type="button" data-gestion-cerrar>Cancelar</button>
+                                <button class="btn-primary" type="submit">
+                                    <span class="material-symbols" aria-hidden="true">save</span>Guardar cargo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section th:if="${vistaGestionCargos == 'conceptos' or vistaGestionCargos == 'asignaciones'}"
+                         class="permission-management-content">
+                    <form class="permission-user-picker" method="get"
+                          th:action="@{/admin/catalogos/gestion-cargos}">
+                        <input type="hidden" name="vista" th:value="${vistaGestionCargos}">
+                        <label class="permission-user-picker-field">
+                            Cargo
+                            <select class="input-control" name="cargoId" required>
+                                <option value="">Selecciona un cargo</option>
+                                <option th:each="cargo : ${cargosActivos}" th:value="${cargo.id}"
+                                        th:text="${cargo.nombre}" th:selected="${cargoSeleccionadoId == cargo.id}"></option>
+                            </select>
+                        </label>
+                        <button class="btn-secondary" type="submit">
+                            <span class="material-symbols" aria-hidden="true">manage_search</span>Cargar
+                        </button>
+                    </form>
+
+                    <div th:if="${cargoSeleccionado == null}" class="permission-empty-state">
+                        <span class="material-symbols" aria-hidden="true">rule</span>
+                        <h2>Selecciona un cargo</h2>
+                        <p>Los conceptos y asignaciones se configuran para cada cargo, sin depender del área.</p>
+                    </div>
+
+                    <form th:if="${cargoSeleccionado != null and vistaGestionCargos == 'conceptos'}"
+                          th:action="@{/admin/catalogos/gestion-cargos/conceptos}" method="post"
+                          class="permission-assignment-form gestion-cargos-config-form">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="cargoId" th:value="${cargoSeleccionadoId}">
+                        <div class="permission-user-summary">
+                            <span class="permission-user-avatar material-symbols" aria-hidden="true">description</span>
+                            <div>
+                                <strong>Conceptos documentales</strong>
+                                <span th:text="${cargoSeleccionado.nombre}">Cargo</span>
+                            </div>
+                        </div>
+                        <p class="user-permissions-description">
+                            Los documentos seleccionados se mostrarán automáticamente durante el registro del empleado.
+                        </p>
+                        <div class="permission-modules">
+                            <section th:each="grupo : ${T(com.palmera_junior.gestion_compras.rrhh.entity.GrupoAdjuntoEmpleado).values()}"
+                                     th:if="${grupo.name() != 'RETIRO'}" class="permission-module">
+                                <h2 class="permission-module-title" th:text="${grupo}">Grupo</h2>
+                                <div class="user-permissions-grid">
+                                    <label th:each="concepto : ${conceptosConfigurables}"
+                                           th:if="${concepto.grupo == grupo}" class="permission-toggle">
+                                        <input type="checkbox" name="conceptoIds"
+                                               th:value="${concepto.idTipoAdjuntoEmpleado}"
+                                               th:checked="${conceptosSeleccionados.contains(concepto.idTipoAdjuntoEmpleado)}">
+                                        <span class="permission-toggle-slider" aria-hidden="true"></span>
+                                        <span class="permission-toggle-name" th:text="${concepto.descripcion}">Concepto</span>
+                                    </label>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn-primary" type="submit">Guardar conceptos</button>
+                        </div>
+                    </form>
+
+                    <form th:if="${cargoSeleccionado != null and vistaGestionCargos == 'asignaciones'}"
+                          th:action="@{/admin/catalogos/gestion-cargos/asignaciones}" method="post"
+                          class="permission-assignment-form gestion-cargos-config-form">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="cargoId" th:value="${cargoSeleccionadoId}">
+                        <div class="permission-user-summary">
+                            <span class="permission-user-avatar material-symbols" aria-hidden="true">inventory_2</span>
+                            <div>
+                                <strong>Asignaciones del cargo</strong>
+                                <span th:text="${cargoSeleccionado.nombre}">Cargo</span>
+                            </div>
+                        </div>
+                        <p class="user-permissions-description">
+                            Las asignaciones activas se solicitarán automáticamente al guardar la contratación.
+                        </p>
+                        <div th:if="${#lists.isEmpty(herramientasConfigurables)}" class="permission-empty-state">
+                            <span class="material-symbols" aria-hidden="true">inventory_2</span>
+                            <h2>No hay asignaciones activas en el catálogo</h2>
+                            <p>Las asignaciones disponibles se administran desde los catálogos existentes.</p>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(herramientasConfigurables)}"
+                             class="user-permissions-grid">
+                            <label th:each="herramienta : ${herramientasConfigurables}" class="permission-toggle">
+                                <input type="checkbox" name="herramientaIds"
+                                       th:value="${herramienta.idHerramienta}"
+                                       th:checked="${herramientasSeleccionadas.contains(herramienta.idHerramienta)}">
+                                <span class="permission-toggle-slider" aria-hidden="true"></span>
+                                <span class="permission-toggle-name" th:text="${herramienta.nombre}">Asignación</span>
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn-primary" type="submit">Guardar asignaciones</button>
+                        </div>
+                    </form>
+                </section>
+            </article>
+        </section>
+    </main>
+    <button type="button" id="gestion-cargos-backdrop" class="catalog-drawer-backdrop"
+            aria-label="Cerrar formulario" hidden></button>
+    <script th:src="@{/js/toast.js(v=1)}"></script>
+    <script th:src="@{/js/gestion-cargos.js(v=1)}"></script>
+</body>
+</html>

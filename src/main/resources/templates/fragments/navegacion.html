@@ -54,7 +54,7 @@
                 </a>
             </div>
 
-            <div sec:authorize="hasRole('SUPERADMINISTRADOR') or hasAnyAuthority('PERM_PRODUCTOS_GESTIONAR', 'PERM_PROVEEDORES_GESTIONAR', 'PERM_SEDES_GESTIONAR', 'PERM_CENTROS_COSTO_GESTIONAR')" class="sidebar-section sidebar-system">
+            <div sec:authorize="hasRole('SUPERADMINISTRADOR') or hasAnyAuthority('PERM_PRODUCTOS_GESTIONAR', 'PERM_PROVEEDORES_GESTIONAR', 'PERM_SEDES_GESTIONAR', 'PERM_CENTROS_COSTO_GESTIONAR', 'PERM_RRHH_GESTIONAR')" class="sidebar-section sidebar-system">
                 <p class="sidebar-label">Sistema</p>
                 <div class="sidebar-system-group"
                     th:classappend="${catalogoActivo != null} ? ' is-open' : ''">
@@ -77,6 +77,10 @@
                         <a sec:authorize="hasRole('SUPERADMINISTRADOR')" th:href="@{/admin/catalogos/permisos}"
                             th:classappend="${catalogoActivo == 'permisos'} ? ' is-current' : ''"
                             th:attr="aria-current=${catalogoActivo == 'permisos'} ? 'page' : null">Roles y Permisos</a>
+                        <a sec:authorize="hasAuthority('PERM_RRHH_GESTIONAR')"
+                           th:href="@{/admin/catalogos/gestion-cargos}"
+                           th:classappend="${catalogoActivo == 'gestion-cargos'} ? ' is-current' : ''"
+                           th:attr="aria-current=${catalogoActivo == 'gestion-cargos'} ? 'page' : null">Gestión de cargos</a>
                     </div>
                 </div>
             </div>

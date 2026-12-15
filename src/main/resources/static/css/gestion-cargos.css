@@ -1,0 +1,244 @@
+.gestion-cargos-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.gestion-cargos-toolbar h2 {
+    margin: 3px 0;
+    color: #24334a;
+    font-size: 19px;
+}
+
+.gestion-cargos-toolbar p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.gestion-cargos-eyebrow {
+    color: #2763b5;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.gestion-cargos-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+}
+
+.gestion-cargos-total {
+    color: #68778c;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.gestion-cargos-total strong {
+    color: #24334a;
+    font-size: 18px;
+}
+
+.gestion-cargos-filters {
+    margin: 0 0 14px !important;
+    border-left-color: #2763b5 !important;
+}
+
+.gestion-cargos-filters .filtro-busqueda {
+    flex: 1 1 260px;
+}
+
+.gestion-cargos-filters .filtro-select {
+    flex: 0 1 190px;
+}
+
+.gestion-cargos-table {
+    min-width: 640px;
+}
+
+.gestion-cargos-table thead th {
+    border-bottom-color: #dbe6f5;
+    background: #f7f9fd;
+}
+
+.gestion-cargos-table tbody td {
+    vertical-align: middle;
+}
+
+.gestion-cargos-code {
+    display: inline-flex;
+    padding: 5px 8px;
+    border: 1px solid #e1e8f2;
+    border-radius: 6px;
+    background: #f7f9fc;
+    color: #57677e;
+    font-family: var(--font-family);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.gestion-cargos-record-name {
+    color: #2e3e55;
+    font-size: 13px;
+}
+
+.gestion-cargos-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gestion-cargos-status .material-symbols {
+    font-size: 15px;
+}
+
+.gestion-cargos-status.is-active {
+    background: #eaf6ef;
+    color: #28764c;
+}
+
+.gestion-cargos-status.is-inactive {
+    background: #f1f3f6;
+    color: #697586;
+}
+
+.gestion-cargos-area-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.gestion-cargos-area-chip {
+    padding: 4px 8px;
+    border: 1px solid #dfe8f4;
+    border-radius: 999px;
+    background: #f5f8fc;
+    color: #4a607d;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.gestion-cargos-no-area {
+    color: #8793a4;
+    font-size: 11px;
+}
+
+.gestion-cargos-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.gestion-cargos-actions form {
+    margin: 0;
+}
+
+.gestion-cargos-actions .gestion-cargos-toggle .material-symbols {
+    color: #28764c;
+}
+
+.gestion-cargos-actions .gestion-cargos-toggle.is-inactive .material-symbols {
+    color: #728096;
+}
+
+.gestion-cargos-empty-row td {
+    padding: 28px !important;
+    color: #7a8799 !important;
+    text-align: center;
+}
+
+.gestion-cargos-empty-row[hidden] {
+    display: none !important;
+}
+
+.catalog-drawer[data-entity="cargo"] {
+    width: min(620px, 100vw);
+}
+
+.gestion-cargos-area-picker {
+    min-width: 0;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid #dfe6f0;
+    border-radius: 10px;
+}
+
+.gestion-cargos-area-picker legend {
+    padding: 0 5px;
+}
+
+.gestion-cargos-help {
+    margin: -4px 0 10px;
+    color: #77859a;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.gestion-cargos-area-picker .sede-checkbox-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gestion-cargos-area-picker .checkbox-chip {
+    margin: 0;
+}
+
+.permission-management-page .gestion-cargos-config-form {
+    padding: 18px;
+    border: 1px solid #e3eaf3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(25, 45, 70, .04);
+}
+
+.gestion-cargos-config-form .form-actions {
+    justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+    .gestion-cargos-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .gestion-cargos-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 480px) {
+    .gestion-cargos-toolbar-actions {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .gestion-cargos-filters {
+        align-items: stretch;
+    }
+
+    .gestion-cargos-filters .filtro-busqueda,
+    .gestion-cargos-filters .filtro-select {
+        flex-basis: 100%;
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .catalog-drawer:not([hidden]) {
+        animation: none;
+    }
+}
