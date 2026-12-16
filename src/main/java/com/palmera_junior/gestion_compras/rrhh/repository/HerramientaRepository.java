@@ -12,4 +12,8 @@ public interface HerramientaRepository extends JpaRepository<Herramienta, Intege
     Optional<Herramienta> findByCodigo(String codigo);
 
     List<Herramienta> findAllByActivaTrueOrderByNombreAsc();
+
+    boolean existsByCodigoIgnoreCase(String codigo);
+
+    boolean existsByCodigoIgnoreCaseAndIdHerramientaNot(String codigo, Integer idHerramienta);
 }

@@ -58,7 +58,94 @@
 }
 
 .gestion-cargos-table {
-    min-width: 640px;
+    min-width: 480px;
+}
+
+.gestion-cargos-config-layout {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.gestion-cargos-config-card {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 7px 22px rgba(27, 46, 74, .06);
+}
+
+.gestion-cargos-catalog-card .gestion-cargos-toolbar {
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.gestion-cargos-catalog-meta {
+    display: block;
+    margin-top: 4px;
+    color: #78869a;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.gestion-cargos-assignment-card {
+    border-color: #b8cbed;
+    background: linear-gradient(160deg, #f3f7ff 0, #fff 42%);
+    box-shadow: 0 12px 30px rgba(39, 99, 181, .12);
+}
+
+.gestion-cargos-assignment-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 18px;
+}
+
+.gestion-cargos-assignment-icon {
+    display: grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    background: #e4edff;
+    color: #2459a6;
+    font-size: 22px;
+}
+
+.gestion-cargos-assignment-heading h2 {
+    margin: 4px 0;
+    color: #1d3354;
+    font-size: 19px;
+}
+
+.gestion-cargos-assignment-heading p {
+    margin: 0;
+    color: #6b7890;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.gestion-cargos-assignment-card .permission-user-picker {
+    margin-bottom: 16px;
+    border-color: #d7e2f4;
+    background: rgba(255, 255, 255, .86);
+}
+
+.permission-management-page .gestion-cargos-assignment-card .gestion-cargos-config-form {
+    margin: 0;
+    padding: 6px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gestion-cargos-assignment-empty {
+    padding-block: 30px;
+    background: rgba(255, 255, 255, .7);
 }
 
 .gestion-cargos-table thead th {
@@ -162,7 +249,9 @@
     display: none !important;
 }
 
-.catalog-drawer[data-entity="cargo"] {
+.catalog-drawer[data-entity="cargo"],
+.catalog-drawer[data-entity="concepto"],
+.catalog-drawer[data-entity="herramienta"] {
     width: min(620px, 100vw);
 }
 
@@ -207,10 +296,20 @@
     justify-content: flex-end;
 }
 
+@media (max-width: 960px) {
+    .gestion-cargos-config-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (max-width: 700px) {
     .gestion-cargos-toolbar {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .gestion-cargos-config-card {
+        padding: 16px;
     }
 
     .gestion-cargos-toolbar-actions {

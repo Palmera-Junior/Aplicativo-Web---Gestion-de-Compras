@@ -42,6 +42,15 @@ public class ConfiguracionCargoService {
     }
 
     @Transactional(readOnly = true)
+    public List<TipoAdjuntoEmpleado> listarConceptosAdministrables() {
+        return tipoAdjuntoRepository.findAll().stream()
+                .filter(tipo -> GRUPOS_CONFIGURABLES.contains(tipo.getGrupo()))
+                .filter(tipo -> !"3.8".equals(tipo.getCodigo()))
+                .sorted(Comparator.comparingInt(TipoAdjuntoEmpleado::getOrden))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<Integer> listarIdsConceptos(Integer cargoId) {
         validarCargo(cargoId);
         return jdbcTemplate.queryForList("""

@@ -15,4 +15,10 @@ public interface TipoAdjuntoEmpleadoRepository extends JpaRepository<TipoAdjunto
     List<TipoAdjuntoEmpleado> findAllByGrupoAndActivoTrueOrderByOrdenAsc(GrupoAdjuntoEmpleado grupo);
 
     Optional<TipoAdjuntoEmpleado> findByCodigoAndActivoTrue(String codigo);
+
+    boolean existsByCodigoIgnoreCase(String codigo);
+
+    boolean existsByOrden(short orden);
+
+    boolean existsByOrdenAndIdTipoAdjuntoEmpleadoNot(short orden, Integer idTipoAdjuntoEmpleado);
 }

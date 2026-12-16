@@ -5,14 +5,36 @@
             editTitle: "Editar área",
             description: "Registra una nueva área de la organización.",
             editDescription: "Actualiza los datos del área seleccionada.",
-            icon: "account_tree"
+            icon: "account_tree",
+            createAction: "Crear área",
+            editAction: "Guardar área"
         },
         cargo: {
             title: "Nuevo cargo",
             editTitle: "Editar cargo",
             description: "Define un cargo y las áreas donde estará disponible.",
             editDescription: "Actualiza el cargo y sus áreas relacionadas.",
-            icon: "badge"
+            icon: "badge",
+            createAction: "Crear cargo",
+            editAction: "Guardar cargo"
+        },
+        concepto: {
+            title: "Nuevo concepto",
+            editTitle: "Editar concepto",
+            description: "Crea un concepto documental para asignarlo a cargos.",
+            editDescription: "Actualiza el concepto documental.",
+            icon: "description",
+            createAction: "Crear concepto",
+            editAction: "Guardar concepto"
+        },
+        herramienta: {
+            title: "Nueva herramienta",
+            editTitle: "Editar herramienta",
+            description: "Crea una herramienta para asignarla a cargos.",
+            editDescription: "Actualiza la herramienta seleccionada.",
+            icon: "inventory_2",
+            createAction: "Crear herramienta",
+            editAction: "Guardar herramienta"
         }
     };
     const backdrop = document.getElementById("gestion-cargos-backdrop");
@@ -28,9 +50,9 @@
         heading.textContent = isEditing ? info.editTitle : info.title;
         description.textContent = isEditing ? info.editDescription : info.description;
         drawer.setAttribute("aria-label", heading.textContent);
-        submit.lastChild.textContent = isEditing
-            ? `Guardar ${drawer.dataset.entity === "area" ? "área" : "cargo"}`
-            : `Crear ${drawer.dataset.entity === "area" ? "área" : "cargo"}`;
+        submit.lastChild.textContent = isEditing ? info.editAction : info.createAction;
+        const codigo = drawer.querySelector('input[name="codigo"]');
+        if (codigo && drawer.dataset.entity === "concepto") codigo.readOnly = isEditing;
     };
 
     const abrir = (drawer, isEditing = false) => {
@@ -111,14 +133,23 @@
             form.reset();
             const id = form.querySelector('input[name="id"]');
             if (id) id.value = "";
-            form.querySelectorAll('input[name="codigo"], input[name="nombre"]').forEach((input) => {
+            form.querySelectorAll(
+                'input[name="codigo"], input[name="nombre"], input[name="descripcion"], input[name="orden"], textarea[name="descripcion"]'
+            ).forEach((input) => {
                 input.value = "";
             });
+            const grupo = form.querySelector('select[name="grupo"]');
+            if (grupo) grupo.value = "INGRESO";
             form.querySelectorAll('input[type="checkbox"][name="areaIds"]').forEach((checkbox) => {
                 checkbox.checked = false;
             });
-            const activo = form.querySelector('input[type="checkbox"][name="activo"]');
-            if (activo) activo.checked = true;
+            form.querySelectorAll(
+                'input[type="checkbox"][name="activo"], input[type="checkbox"][name="activa"]'
+            ).forEach((checkbox) => {
+                checkbox.checked = true;
+            });
+            const multiples = form.querySelector('input[type="checkbox"][name="permiteMultiplesVigentes"]');
+            if (multiples) multiples.checked = false;
             abrir(drawer);
         });
     });
@@ -171,16 +202,6 @@
             if (status) status.value = "";
             filter();
             search?.focus();
-        });
-    });
-
-    document.querySelectorAll(".gestion-cargos-config-form").forEach((form) => {
-        form.addEventListener("submit", (event) => {
-            if (form.querySelector('input[name="areaIds"]:checked')) return;
-            event.preventDefault();
-            const firstArea = form.querySelector('input[name="areaIds"]');
-            firstArea?.focus();
-            window.mostrarAppToast?.("Selecciona al menos un área activa para el cargo.", "error");
         });
     });
 })();
