@@ -1042,7 +1042,7 @@
                                 <div class="rrhh-form-field"><label for="tipo-pago">Tipo de pago <span>*</span></label><select class="input-control" id="tipo-pago" th:field="*{tipoPagoId}" required><option value="">Selecciona</option><option th:each="tipo : ${tiposPago}" th:value="${tipo.id}" th:text="${tipo.nombre}"></option></select></div>
                                 <div class="rrhh-contract-state-note"><span class="material-symbols" aria-hidden="true">event_repeat</span><span>Estado calculado automáticamente a partir de las fechas: Programado, Vigente o Vencido.</span></div>
                                 <div class="rrhh-form-field"><label for="fecha-ingreso">Fecha de ingreso <span>*</span></label><input class="input-control" id="fecha-ingreso" th:field="*{fechaIngreso}" type="date" data-fecha-ingreso required></div>
-                                <div class="rrhh-form-field"><label for="fecha-fin">Fecha de finalización</label><input class="input-control" id="fecha-fin" th:field="*{fechaFin}" type="date"></div>
+                                <div class="rrhh-form-field"><label for="fecha-fin">Vencimiento inicial del contrato</label><input class="input-control" id="fecha-fin" th:field="*{fechaFin}" type="date"></div>
                                 <div class="rrhh-form-field"><label for="salario">Salario básico (COP) <span>*</span></label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="salario" type="text" inputmode="decimal" maxlength="13" th:value="${registroEmpleado.salarioBasico != null ? #numbers.formatDecimal(registroEmpleado.salarioBasico, 1, 'POINT', 0, 'COMMA') : ''}" required placeholder="3.650.201"><input id="salario-valor" type="hidden" th:field="*{salarioBasico}"></div></div>
                             </div>
                         </fieldset>
@@ -1055,11 +1055,29 @@
                         </fieldset>
                         <fieldset class="rrhh-form-section"><legend>Afiliaciones y seguridad social</legend>
                             <div class="rrhh-form-grid rrhh-form-grid-three">
-                                <div class="rrhh-form-field"><label for="eps">EPS <span>*</span></label><select class="input-control" id="eps" th:field="*{epsId}" required><option value="">Selecciona EPS</option><option th:each="entidad : ${epsCatalogo}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
+                                <div class="rrhh-form-field">
+                                    <label for="eps-busqueda">EPS <span>*</span></label>
+                                    <div class="autocomplete-container rrhh-autocomplete" data-rrhh-autocomplete="eps">
+                                        <input class="input-control rrhh-autocomplete-search" id="eps-busqueda" type="text" minlength="3" pattern=".{3,}" placeholder="Escribe al menos 3 letras" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eps-resultados">
+                                        <input id="eps" type="hidden" th:field="*{epsId}">
+                                        <div class="autocomplete-dropdown rrhh-autocomplete-dropdown" id="eps-resultados" role="listbox">
+                                            <button type="button" class="autocomplete-item" role="option" th:each="entidad : ${epsCatalogo}" th:data-id="${entidad.id}" th:text="${entidad.nombre}"></button>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="rrhh-form-field"><label for="afp">Fondo de pensión (AFP) <span>*</span></label><select class="input-control" id="afp" th:field="*{afpId}" required><option value="">Selecciona fondo</option><option th:each="entidad : ${afpCatalogo}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
                                 <div class="rrhh-form-field"><label for="arl">ARL <span>*</span></label><select class="input-control" id="arl" th:field="*{arlId}" required><option value="">Selecciona ARL</option><option th:each="entidad : ${arlCatalogo}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
-                                <div class="rrhh-form-field"><label for="tarifa-arl">Tarifa ARL (%)</label><input class="input-control" id="tarifa-arl" th:field="*{tarifaArlPorcentaje}" type="number" min="0" max="100" step="0.01" data-no-negativo data-numerico-decimal data-maximo="100" placeholder="0.00"></div>
-                                <div class="rrhh-form-field"><label for="caja-compensacion">Caja de compensación <span>*</span></label><select class="input-control" id="caja-compensacion" th:field="*{cajaCompensacionId}" required><option value="">Selecciona caja</option><option th:each="entidad : ${cajasCompensacion}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
+                                <div class="rrhh-form-field"><label for="tarifa-arl">Tarifa ARL (%)</label><input class="input-control" id="tarifa-arl" th:field="*{tarifaArlPorcentaje}" type="number" min="0" max="100" step="0.00001" data-no-negativo data-numerico-decimal data-decimales="5" data-maximo="100" placeholder="0.00000"></div>
+                                <div class="rrhh-form-field">
+                                    <label for="caja-compensacion-busqueda">Caja de compensación <span>*</span></label>
+                                    <div class="autocomplete-container rrhh-autocomplete" data-rrhh-autocomplete="caja-compensacion">
+                                        <input class="input-control rrhh-autocomplete-search" id="caja-compensacion-busqueda" type="text" minlength="3" pattern=".{3,}" placeholder="Escribe al menos 3 letras" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="caja-compensacion-resultados">
+                                        <input id="caja-compensacion" type="hidden" th:field="*{cajaCompensacionId}">
+                                        <div class="autocomplete-dropdown rrhh-autocomplete-dropdown" id="caja-compensacion-resultados" role="listbox">
+                                            <button type="button" class="autocomplete-item" role="option" th:each="entidad : ${cajasCompensacion}" th:data-id="${entidad.id}" th:text="${entidad.nombre}"></button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </fieldset>
                         <fieldset class="rrhh-form-section"><legend>Pago y condiciones especiales</legend>
@@ -1190,6 +1208,6 @@
     <script th:src="@{/js/security.js(v=2)}"></script>
     <script th:src="@{/js/page-transition.js}"></script>
     <script th:src="@{/js/toast.js(v=1)}"></script>
-    <script th:src="@{/js/recursos-humanos.js(v=6)}"></script>
+    <script th:src="@{/js/recursos-humanos.js(v=7)}"></script>
 </body>
 </html>

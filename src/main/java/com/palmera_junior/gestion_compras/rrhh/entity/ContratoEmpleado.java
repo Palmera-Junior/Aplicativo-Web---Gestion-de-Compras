@@ -123,7 +123,7 @@ public class ContratoEmpleado {
     @ToString.Exclude
     private Arl arl;
 
-    @Column(name = "tarifa_arl_porcentaje", precision = 10, scale = 2)
+    @Column(name = "tarifa_arl_porcentaje", precision = 10, scale = 5)
     private BigDecimal tarifaArlPorcentaje;
 
     @ManyToOne(fetch = FetchType.LAZY)

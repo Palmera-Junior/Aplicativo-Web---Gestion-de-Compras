@@ -2,6 +2,23 @@
     padding-top: 4px;
 }
 
+.rrhh-autocomplete {
+    position: relative;
+    width: 100%;
+}
+
+.rrhh-autocomplete-dropdown {
+    min-width: 100%;
+}
+
+.rrhh-autocomplete-dropdown .autocomplete-item[hidden] {
+    display: none !important;
+}
+
+.rrhh-autocomplete-dropdown[style*="display: block"] {
+    display: block;
+}
+
 .rrhh-header,
 .rrhh-heading,
 .rrhh-section-heading,

@@ -1,9 +1,91 @@
         (() => {
+            const formRegistro = document.getElementById("rrhh-registration-form");
+            const normalizarBusqueda = (texto) => texto
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+
+            document.querySelectorAll("[data-rrhh-autocomplete]").forEach((contenedor) => {
+                const buscador = contenedor.querySelector(".rrhh-autocomplete-search");
+                const oculto = contenedor.querySelector('input[type="hidden"]');
+                const resultados = contenedor.querySelector(".autocomplete-dropdown");
+                const opciones = Array.from(resultados?.querySelectorAll(".autocomplete-item") || []);
+
+                const cerrar = () => {
+                    if (resultados) resultados.style.display = "none";
+                    buscador?.setAttribute("aria-expanded", "false");
+                };
+
+                const opcionSeleccionada = opciones.find((opcion) => opcion.dataset.id === oculto?.value);
+                if (opcionSeleccionada) buscador.value = opcionSeleccionada.textContent.trim();
+
+                buscador?.addEventListener("input", () => {
+                    oculto.value = "";
+                    const termino = normalizarBusqueda(buscador.value);
+                    if (termino.length < 3) {
+                        cerrar();
+                        return;
+                    }
+
+                    const coincidenciasExactas = opciones.filter((opcion) =>
+                        normalizarBusqueda(opcion.textContent) === termino
+                    );
+                    const usarCoincidenciaExacta = coincidenciasExactas.length > 0;
+                    let visibles = 0;
+                    opciones.forEach((opcion) => {
+                        const textoOpcion = normalizarBusqueda(opcion.textContent);
+                        const coincide = usarCoincidenciaExacta
+                            ? textoOpcion === termino
+                            : textoOpcion.includes(termino);
+                        opcion.hidden = !coincide;
+                        opcion.style.display = coincide ? "block" : "none";
+                        if (coincide) visibles++;
+                    });
+
+                    if (visibles) {
+                        resultados.style.display = "block";
+                        buscador.setAttribute("aria-expanded", "true");
+                    } else {
+                        cerrar();
+                    }
+                });
+
+                opciones.forEach((opcion) => {
+                    opcion.addEventListener("mousedown", (event) => event.preventDefault());
+                    opcion.addEventListener("click", () => {
+                        buscador.value = opcion.textContent.trim();
+                        oculto.value = opcion.dataset.id;
+                        buscador.setCustomValidity("");
+                        cerrar();
+                    });
+                });
+
+                buscador?.addEventListener("blur", () => window.setTimeout(cerrar, 150));
+            });
+
+            formRegistro?.addEventListener("submit", (event) => {
+                const invalidos = Array.from(document.querySelectorAll("[data-rrhh-autocomplete]"))
+                    .filter((contenedor) => contenedor.closest("#rrhh-registration-form"))
+                    .filter((contenedor) => {
+                        const oculto = contenedor.querySelector('input[type="hidden"]');
+                        return !oculto?.value;
+                    });
+                if (!invalidos.length) return;
+
+                event.preventDefault();
+                invalidos.forEach((contenedor) => {
+                    const buscador = contenedor.querySelector(".rrhh-autocomplete-search");
+                    buscador?.setCustomValidity("Selecciona una opción de la lista.");
+                    buscador?.reportValidity();
+                    buscador?.addEventListener("input", () => buscador.setCustomValidity(""), { once: true });
+                });
+            });
+
             const filtrosRrhh = document.querySelector(".rrhh-filters");
             filtrosRrhh?.querySelectorAll("select").forEach((select) => {
                 select.addEventListener("change", () => filtrosRrhh.requestSubmit());
             });
-            const formRegistro = document.getElementById("rrhh-registration-form");
             const selectoresAreaCargo = [
                 {
                     area: document.getElementById("registro-inicial-area"),
@@ -375,6 +457,8 @@
                 validar();
             });
             document.querySelectorAll("[data-no-negativo]").forEach((campo) => {
+                const decimales = Number(campo.dataset.decimales || 2);
+                const mensajeDecimales = `Ingresa solo números y hasta ${decimales} decimales.`;
                 const mostrarAyuda = (mensaje) => {
                     let ayuda = campo.closest(".rrhh-form-field")
                         ?.querySelector(`[data-validacion-para="${campo.id}"]`);
@@ -401,7 +485,7 @@
                         ? "El valor no puede ser negativo."
                         : (superaMaximo ? `El valor máximo permitido es ${maximo}.`
                             : (formatoInvalido
-                                ? "Ingresa solo números y hasta dos decimales."
+                                ? mensajeDecimales
                                 : ""));
                     campo.setCustomValidity(mensaje);
                     mostrarAyuda(mensaje);
@@ -410,21 +494,22 @@
                     campo.addEventListener("beforeinput", (evento) => {
                         if (evento.data && !/^[0-9.]$/.test(evento.data)) {
                             evento.preventDefault();
-                            campo.setCustomValidity("Ingresa solo números y hasta dos decimales.");
+                            campo.setCustomValidity(mensajeDecimales);
                             mostrarAyuda(campo.validationMessage);
                             campo.reportValidity();
                         } else if (evento.data === "." && campo.value.includes(".")) {
                             evento.preventDefault();
-                            campo.setCustomValidity("Ingresa solo números y hasta dos decimales.");
+                            campo.setCustomValidity(mensajeDecimales);
                             mostrarAyuda(campo.validationMessage);
                             campo.reportValidity();
                         }
                     });
                     campo.addEventListener("paste", (evento) => {
                         const texto = evento.clipboardData?.getData("text") || "";
-                        if (!/^[0-9]+(?:\.[0-9]{0,2})?$/.test(texto)) {
+                        const regexDecimal = new RegExp(`^[0-9]+(?:\\.[0-9]{0,${decimales}})?$`);
+                        if (!regexDecimal.test(texto)) {
                             evento.preventDefault();
-                            campo.setCustomValidity("Ingresa solo números y hasta dos decimales.");
+                            campo.setCustomValidity(mensajeDecimales);
                             mostrarAyuda(campo.validationMessage);
                             campo.reportValidity();
                         }
