@@ -503,6 +503,7 @@
                                             </div>
                                             <div th:if="${adjunto.vigente and (adjunto.tipoAdjunto.grupo.name() == 'INGRESO' or adjunto.tipoAdjunto.grupo.name() == 'VEHICULO') and (puedeGestionar or (puedeEditarRegistro and empleadoSeleccionado.estado.name() == 'REGISTRO_INICIAL'))}">
                                                 <form class="rrhh-document-replace-form"
+                                                      th:if="${empleadoSeleccionado.estado.name() == 'REGISTRO_INICIAL'}"
                                                       th:action="@{/recursos-humanos/empleados/{id}/documentos/{idAdjunto}/reemplazar(id=${empleadoSeleccionado.idEmpleado},idAdjunto=${adjunto.idEmpleadoAdjunto})}"
                                                       method="post" enctype="multipart/form-data">
                                                     <label class="btn-icon rrhh-document-replace-picker" title="Reemplazar documento">
@@ -1042,7 +1043,7 @@
                                 <div class="rrhh-contract-state-note"><span class="material-symbols" aria-hidden="true">event_repeat</span><span>Estado calculado automáticamente a partir de las fechas: Programado, Vigente o Vencido.</span></div>
                                 <div class="rrhh-form-field"><label for="fecha-ingreso">Fecha de ingreso <span>*</span></label><input class="input-control" id="fecha-ingreso" th:field="*{fechaIngreso}" type="date" data-fecha-ingreso required></div>
                                 <div class="rrhh-form-field"><label for="fecha-fin">Fecha de finalización</label><input class="input-control" id="fecha-fin" th:field="*{fechaFin}" type="date"></div>
-                                <div class="rrhh-form-field"><label for="salario">Salario básico (COP) <span>*</span></label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="salario" th:field="*{salarioBasico}" type="number" min="0" step="0.01" data-no-negativo data-numerico-decimal required placeholder="0.00"></div></div>
+                                <div class="rrhh-form-field"><label for="salario">Salario básico (COP) <span>*</span></label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="salario" type="text" inputmode="decimal" maxlength="13" th:value="${registroEmpleado.salarioBasico != null ? #numbers.formatDecimal(registroEmpleado.salarioBasico, 1, 'POINT', 0, 'COMMA') : ''}" required placeholder="3.650.201"><input id="salario-valor" type="hidden" th:field="*{salarioBasico}"></div></div>
                             </div>
                         </fieldset>
                         <fieldset class="rrhh-form-section"><legend>Auxilios y bonificaciones</legend>
@@ -1065,7 +1066,7 @@
                             <div class="rrhh-form-grid rrhh-form-grid-three">
                                 <div class="rrhh-form-field"><label for="entidad-bancaria">Entidad bancaria</label><select class="input-control" id="entidad-bancaria" th:field="*{entidadBancariaId}"><option value="">Selecciona banco</option><option th:each="entidad : ${entidadesBancarias}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
                                 <div class="rrhh-form-field rrhh-field-span-two"><label for="numero-cuenta">Número de cuenta bancaria</label><input class="input-control" id="numero-cuenta" th:field="*{numeroCuentaBancaria}" maxlength="50" inputmode="numeric" data-solo-digitos placeholder="Solo números"></div>
-                                <div class="rrhh-form-field rrhh-field-span-three"><label class="rrhh-inline-check"><input type="checkbox" th:field="*{condicionesEspecialesAplica}" data-requiere-valor="condiciones"><span>Este contrato tiene condiciones especiales</span></label><label for="condiciones-especiales">Describe las condiciones</label><textarea class="input-control rrhh-textarea" id="condiciones-especiales" th:field="*{condicionesEspeciales}" data-valor-para="condiciones" rows="3" placeholder="Especifica las condiciones acordadas" disabled></textarea></div>
+                                    <div class="rrhh-form-field rrhh-field-span-three"><label class="rrhh-inline-check"><input type="checkbox" th:field="*{condicionesEspecialesAplica}" data-requiere-valor="condiciones"><span>Este contrato tiene condiciones especiales</span></label><label for="condiciones-especiales">Describe las condiciones</label><textarea class="input-control rrhh-textarea" id="condiciones-especiales" th:field="*{condicionesEspeciales}" data-valor-para="condiciones" rows="3" placeholder="Especifica las condiciones acordadas" disabled></textarea></div>
                             </div>
                         </fieldset>
                         <div class="rrhh-step-actions"><label class="btn-primary rrhh-step-next" for="rrhh-step-files">Continuar a adjuntos <span class="material-symbols" aria-hidden="true">arrow_forward</span></label></div>
@@ -1102,14 +1103,19 @@
                                         <input type="file" accept="application/pdf"
                                                th:id="'archivo-' + ${tipo.idTipoAdjuntoEmpleado}"
                                                th:name="'archivo-' + ${tipo.idTipoAdjuntoEmpleado}"
+                                                 th:disabled="${(!esEdicionContratacion and (tipo.grupo.name() == 'AFILIACIONES' or tipo.grupo.name() == 'EVALUACIONES')) or (esEdicionContratacion and (tipo.grupo.name() == 'INGRESO' or tipo.grupo.name() == 'VEHICULO'))}"
                                                th:if="${!tipo.permiteMultiplesVigentes}">
                                         <input type="file" accept="application/pdf" multiple
                                                th:id="'archivo-' + ${tipo.idTipoAdjuntoEmpleado}"
                                                th:name="'archivo-' + ${tipo.idTipoAdjuntoEmpleado}"
+                                                 th:disabled="${(!esEdicionContratacion and (tipo.grupo.name() == 'AFILIACIONES' or tipo.grupo.name() == 'EVALUACIONES')) or (esEdicionContratacion and (tipo.grupo.name() == 'INGRESO' or tipo.grupo.name() == 'VEHICULO'))}"
                                                th:if="${tipo.permiteMultiplesVigentes}">
-                                        <span class="rrhh-upload-button">Adjuntar PDF</span>
                                         <span class="rrhh-upload-selection" aria-live="polite">Ningún archivo seleccionado</span>
-                                        <span class="rrhh-upload-previews" aria-live="polite"></span>
+                                        <span class="rrhh-upload-actions">
+                                            <span class="rrhh-upload-previews" aria-live="polite"></span>
+                                                <button type="button" class="rrhh-upload-button" title="Adjuntar PDF" aria-label="Adjuntar PDF"
+                                                    th:disabled="${(!esEdicionContratacion and (tipo.grupo.name() == 'AFILIACIONES' or tipo.grupo.name() == 'EVALUACIONES')) or (esEdicionContratacion and (tipo.grupo.name() == 'INGRESO' or tipo.grupo.name() == 'VEHICULO'))}">Adjuntar PDF</button>
+                                        </span>
                                         <span class="rrhh-upload-saved"></span>
                                     </label>
                                 </div>

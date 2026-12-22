@@ -1112,8 +1112,13 @@ body:has(.rrhh-registration-view:target) {
 
 .rrhh-upload-preview {
     display: inline-flex;
+    width: 30px;
+    height: 30px;
     align-items: center;
     justify-content: center;
+    border: 1px solid #d7e3f2;
+    border-radius: 7px;
+    background: #fff;
     color: #2763b5;
 }
 
@@ -1253,6 +1258,16 @@ body:has(.rrhh-registration-view:target) {
     display: none;
 }
 
+.rrhh-upload-actions {
+    display: flex;
+    grid-column: 3;
+    grid-row: 1;
+    align-items: center;
+    align-self: start;
+    justify-self: end;
+    gap: 6px;
+}
+
 .rrhh-upload-saved-name {
     min-width: 0;
     overflow: hidden;
@@ -1271,13 +1286,17 @@ body:has(.rrhh-registration-view:target) {
 
 .rrhh-upload-button {
     display: inline-flex;
+    min-width: 30px;
+    height: 30px;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     padding: 7px 9px;
     border: 1px solid #d7e3f2;
     border-radius: 7px;
     background: #fff;
     color: #315f96;
+    cursor: pointer;
     font-size: 9px;
     font-weight: 700;
     white-space: nowrap;
@@ -1291,6 +1310,18 @@ body:has(.rrhh-registration-view:target) {
 
 .rrhh-upload-button[data-cambiar="true"]::before {
     content: "edit";
+}
+
+.rrhh-upload-button[data-cambiar="true"] {
+    width: 30px;
+    padding: 0;
+    font-size: 0;
+}
+
+.rrhh-upload-preview:focus-visible,
+.rrhh-upload-button:focus-visible {
+    outline: 2px solid #3974bd;
+    outline-offset: 2px;
 }
 
 .rrhh-upload-item-dynamic {
@@ -1470,7 +1501,7 @@ body:has(.rrhh-registration-view:target) {
         padding: 8px;
     }
 
-    .rrhh-upload-button {
+    .rrhh-upload-button:not([data-cambiar="true"]) {
         padding: 6px;
         font-size: 8px;
     }

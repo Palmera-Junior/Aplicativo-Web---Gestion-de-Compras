@@ -59,8 +59,6 @@ public class EmpleadoRegistroWorkflowService {
     private static final BigDecimal MAX_DECIMAL_10_2 = new BigDecimal("99999999.99");
     private static final Set<String> GRUPOS_INICIALES = Set.of("INGRESO", "VEHICULO");
     private static final Set<String> GRUPOS_CONTRATACION = Set.of("AFILIACIONES", "EVALUACIONES");
-    private static final Set<String> GRUPOS_REGISTRO = Set.of(
-            "INGRESO", "VEHICULO", "AFILIACIONES", "EVALUACIONES");
     private static final Set<GrupoAdjuntoEmpleado> GRUPOS_DOCUMENTALES = Set.of(
             GrupoAdjuntoEmpleado.INGRESO,
             GrupoAdjuntoEmpleado.VEHICULO,
@@ -558,7 +556,8 @@ public class EmpleadoRegistroWorkflowService {
         }
         Set<Integer> idsTiposRequeridos = tiposRequeridos == null
                 ? Set.of() : new HashSet<>(tiposRequeridos);
-        Set<String> gruposPermitidos = GRUPOS_REGISTRO;
+        Set<String> gruposPermitidos = etapa == EtapaAdjuntoEmpleado.REGISTRO_INICIAL
+                ? GRUPOS_INICIALES : GRUPOS_CONTRATACION;
         for (Map.Entry<String, List<MultipartFile>> entry : archivos.entrySet()) {
             String nombreCampo = entry.getKey();
             if (!nombreCampo.startsWith("archivo-")) {
@@ -584,12 +583,9 @@ public class EmpleadoRegistroWorkflowService {
                 throw new IllegalArgumentException(
                         "Solo se permite un archivo vigente para " + tipo.getDescripcion());
             }
-            if (!tipo.isPermiteMultiplesVigentes() && !archivosTipo.isEmpty()) {
-                List<EmpleadoAdjunto> anteriores = adjuntoRepository
-                        .findAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleadoAndVigenteTrueOrderByFechaCargaDesc(
-                                empleado.getIdEmpleado(), idTipo);
-                anteriores.forEach(adjunto -> adjunto.setVigente(false));
-                adjuntoRepository.saveAllAndFlush(anteriores);
+                        if (!archivosTipo.isEmpty()) {
+                                adjuntoRepository.deleteAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleado(
+                                                empleado.getIdEmpleado(), idTipo);
             }
             for (MultipartFile archivo : archivosTipo) {
                 guardarAdjunto(empleado, tipo, archivo);
