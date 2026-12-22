@@ -16,6 +16,12 @@
             const conceptosUrl = formRegistro?.dataset.catalogosUrl;
             const grillaAdjuntos = document.getElementById("rrhh-upload-grid");
             const mensajeAdjuntosVacio = document.getElementById("rrhh-no-adjuntos");
+            const grupoEditableEnEtapa = (grupo) => {
+                const contratacion = formRegistro?.dataset.edicionContratacion === "true";
+                return contratacion
+                    ? grupo === "AFILIACIONES" || grupo === "EVALUACIONES"
+                    : grupo === "INGRESO" || grupo === "VEHICULO";
+            };
             const urlsPrevisualizacion = new WeakMap();
             const adjuntosGuardadosPorTipo = new Map();
             formRegistro?.querySelectorAll("[data-adjunto-guardado]").forEach((adjunto) => {
@@ -66,6 +72,12 @@
                     const tieneArchivo = archivos.length > 0 || tieneAdjuntoGuardado;
                     boton.textContent = tieneArchivo ? "Cambiar archivo" : "Adjuntar PDF";
                     boton.dataset.cambiar = String(tieneArchivo);
+                    const editable = grupoEditableEnEtapa(tarjeta.dataset.grupoAdjunto);
+                    boton.disabled = !editable;
+                    boton.title = editable
+                        ? tieneArchivo ? "Cambiar archivo" : "Adjuntar PDF"
+                        : `Solo lectura durante ${formRegistro.dataset.edicionContratacion === "true" ? "Proceso de contratación" : "Registro inicial"}`;
+                    boton.setAttribute("aria-label", boton.title);
                 }
 
                 (urlsPrevisualizacion.get(tarjeta) || []).forEach((url) => URL.revokeObjectURL(url));
@@ -79,8 +91,8 @@
                     const enlace = document.createElement("a");
                     enlace.className = "rrhh-upload-preview";
                     enlace.href = url;
-                    enlace.target = "_blank";
-                    enlace.rel = "noopener noreferrer";
+                    enlace.dataset.pdfPreviewUrl = url;
+                    enlace.dataset.pdfPreviewTitle = archivo.name;
                     enlace.title = `Ver ${archivo.name}`;
                     enlace.setAttribute("aria-label", `Ver ${archivo.name}`);
                     const icono = document.createElement("span");
@@ -96,14 +108,16 @@
 
             const renderizarAdjuntosGuardados = (tarjeta) => {
                 const guardados = tarjeta.querySelector(".rrhh-upload-saved");
-                if (!guardados) return;
+                const acciones = tarjeta.querySelector(".rrhh-upload-actions");
+                if (!guardados || !acciones) return;
+                acciones.querySelectorAll(".rrhh-upload-preview").forEach((enlace) => enlace.remove());
                 guardados.replaceChildren();
                 (adjuntosGuardadosPorTipo.get(tarjeta.dataset.tipoAdjunto) || []).forEach((adjunto) => {
                     const enlace = document.createElement("a");
                     enlace.className = "rrhh-upload-preview";
                     enlace.href = adjunto.url;
-                    enlace.target = "_blank";
-                    enlace.rel = "noopener noreferrer";
+                    enlace.dataset.pdfPreviewUrl = adjunto.url;
+                    enlace.dataset.pdfPreviewTitle = adjunto.nombre;
                     enlace.title = `Ver ${adjunto.nombre}`;
                     enlace.setAttribute("aria-label", `Ver archivo guardado: ${adjunto.nombre}`);
                     const iconoVista = document.createElement("span");
@@ -116,7 +130,8 @@
                     nombreGuardado.className = "rrhh-upload-saved-name";
                     nombreGuardado.textContent =
                         `${adjunto.nombre} (${adjunto.vigente ? "vigente" : "reemplazado"})`;
-                    guardados.append(enlace, nombreGuardado);
+                    acciones.insertBefore(enlace, acciones.querySelector(".rrhh-upload-button"));
+                    guardados.append(nombreGuardado);
                 });
                 actualizarNombreArchivo(
                     tarjeta,
@@ -125,10 +140,20 @@
             };
 
             const configurarInputAdjunto = (input) => {
+                const tarjeta = input.closest("[data-tipo-adjunto]");
+                const boton = tarjeta?.querySelector(".rrhh-upload-button");
+                const editable = grupoEditableEnEtapa(tarjeta?.dataset.grupoAdjunto);
+                input.disabled = !editable;
+                boton?.addEventListener("click", (evento) => {
+                    if (!editable) return;
+                    evento.preventDefault();
+                    evento.stopPropagation();
+                    input.click();
+                });
                 input.addEventListener("change", () => {
-                    const tarjeta = input.closest("[data-tipo-adjunto]");
-                    if (!tarjeta) return;
-                    actualizarNombreArchivo(tarjeta, input);
+                    const tarjetaActual = input.closest("[data-tipo-adjunto]");
+                    if (!tarjetaActual) return;
+                    actualizarNombreArchivo(tarjetaActual, input);
                     const error = document.getElementById("rrhh-upload-error");
                     if (error) error.hidden = true;
                     notificarCambioAdjuntos();
@@ -154,6 +179,7 @@
                     label.className = "rrhh-upload-item rrhh-upload-item-dynamic";
                     label.dataset.tipoAdjunto = String(concepto.id);
                     label.dataset.grupoAdjunto = concepto.grupo;
+                    const editable = grupoEditableEnEtapa(concepto.grupo);
                     const icono = document.createElement("span");
                     icono.className = "rrhh-upload-icon material-symbols";
                     icono.setAttribute("aria-hidden", "true");
@@ -170,20 +196,29 @@
                     archivo.accept = "application/pdf";
                     archivo.id = `archivo-${concepto.id}`;
                     archivo.name = archivo.id;
+                    archivo.disabled = !editable;
                     if (concepto.permiteMultiplesVigentes) archivo.multiple = true;
                     const previews = document.createElement("span");
                     previews.className = "rrhh-upload-previews";
                     previews.setAttribute("aria-live", "polite");
                     const guardados = document.createElement("span");
                     guardados.className = "rrhh-upload-saved";
-                    const boton = document.createElement("span");
+                    const acciones = document.createElement("span");
+                    acciones.className = "rrhh-upload-actions";
+                    const boton = document.createElement("button");
+                    boton.type = "button";
                     boton.className = "rrhh-upload-button";
                     boton.textContent = "Adjuntar PDF";
+                    boton.disabled = !editable;
+                    boton.title = editable ? "Adjuntar PDF" : "Documento de solo lectura en esta etapa";
+                    boton.setAttribute("aria-label", boton.title);
+                    acciones.append(previews);
+                    acciones.append(boton);
                     const seleccion = document.createElement("span");
                     seleccion.className = "rrhh-upload-selection";
                     seleccion.setAttribute("aria-live", "polite");
                     seleccion.textContent = "Ningún archivo seleccionado";
-                    label.append(icono, copia, archivo, boton, seleccion, previews, guardados);
+                    label.append(icono, copia, archivo, seleccion, acciones, guardados);
                     renderizarAdjuntosGuardados(label);
                     configurarInputAdjunto(archivo);
                     grupo.append(label);
@@ -570,14 +605,14 @@
             const dialogoVistaPdf = document.getElementById("rrhh-pdf-preview-dialog");
             const marcoVistaPdf = document.getElementById("rrhh-pdf-preview-frame");
             const tituloVistaPdf = document.getElementById("rrhh-pdf-preview-title");
-            document.querySelectorAll("[data-pdf-preview-url]").forEach((enlace) => {
-                enlace.addEventListener("click", (evento) => {
-                    if (!dialogoVistaPdf || !marcoVistaPdf) return;
-                    evento.preventDefault();
-                    marcoVistaPdf.src = enlace.dataset.pdfPreviewUrl;
-                    tituloVistaPdf.textContent = enlace.dataset.pdfPreviewTitle || "Vista previa PDF";
-                    dialogoVistaPdf.showModal();
-                });
+            document.addEventListener("click", (evento) => {
+                const enlace = evento.target.closest?.("[data-pdf-preview-url]");
+                if (!enlace || !dialogoVistaPdf || !marcoVistaPdf) return;
+                evento.preventDefault();
+                evento.stopPropagation();
+                marcoVistaPdf.src = enlace.dataset.pdfPreviewUrl;
+                tituloVistaPdf.textContent = enlace.dataset.pdfPreviewTitle || "Vista previa PDF";
+                if (!dialogoVistaPdf.open) dialogoVistaPdf.showModal();
             });
             dialogoVistaPdf?.addEventListener("close", () => {
                 if (marcoVistaPdf) marcoVistaPdf.src = "about:blank";
@@ -693,6 +728,52 @@
             );
             const maximoArchivo = 10 * 1024 * 1024;
             const maximoSolicitud = 50 * 1024 * 1024;
+            const salarioVisible = form.querySelector("#salario");
+            const salarioNumerico = form.querySelector("#salario-valor");
+
+            if (salarioVisible && salarioNumerico) {
+                const actualizarSalario = (evento) => {
+                    const cursor = salarioVisible.selectionStart ?? salarioVisible.value.length;
+                    const caracteresAntes = salarioVisible.value
+                        .slice(0, cursor).replace(/\./g, "").length;
+                    const limpio = salarioVisible.value.replace(/[^\d,]/g, "");
+                    const separadorDecimal = limpio.indexOf(",");
+                    const enteroOriginal = (separadorDecimal < 0
+                        ? limpio : limpio.slice(0, separadorDecimal)).replace(/\D/g, "");
+                    const entero = enteroOriginal.replace(/^0+(?=\d)/, "");
+                    const tieneDecimal = separadorDecimal >= 0;
+                    const decimal = tieneDecimal
+                        ? limpio.slice(separadorDecimal + 1).replace(/\D/g, "").slice(0, 2)
+                        : "";
+                    const valorSinAgrupar = entero + (tieneDecimal ? `,${decimal}` : "");
+                    const valorVisible = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+                        + (tieneDecimal ? `,${decimal}` : "");
+                    salarioVisible.value = valorVisible;
+                    salarioNumerico.value = entero
+                        ? entero + (tieneDecimal && decimal ? `.${decimal}` : "")
+                        : "";
+
+                    const valido = /^\d+(?:,\d{1,2})?$/.test(valorSinAgrupar)
+                        && Number(salarioNumerico.value) <= 99999999.99;
+                    salarioVisible.setCustomValidity(valido
+                        ? "" : "Ingresa un salario válido, máximo 99.999.999,99.");
+                    salarioVisible.setAttribute("aria-invalid", String(!valido));
+
+                    if (evento) {
+                        let nuevaPosicion = 0;
+                        let caracteresContados = 0;
+                        while (nuevaPosicion < valorVisible.length
+                                && caracteresContados < caracteresAntes) {
+                            if (valorVisible[nuevaPosicion] !== ".") caracteresContados++;
+                            nuevaPosicion++;
+                        }
+                        salarioVisible.setSelectionRange(nuevaPosicion, nuevaPosicion);
+                    }
+                };
+                salarioVisible.addEventListener("input", actualizarSalario);
+                salarioVisible.addEventListener("change", actualizarSalario);
+                actualizarSalario();
+            }
 
             const actualizarAdjuntos = () => {
                 const tarjetas = form.querySelectorAll("[data-tipo-adjunto]");
@@ -717,8 +798,6 @@
                             ?.querySelector(`[data-validacion-para="${campo.id}"]`);
                         if (ayuda) ayuda.hidden = true;
                         campo.setAttribute("aria-invalid", "false");
-                    } else {
-                        campo.dispatchEvent(new Event("input", { bubbles: true }));
                     }
                 });
             };
@@ -761,7 +840,7 @@
                     faltantes.push("La fecha de finalización debe ser posterior a la fecha de ingreso");
                 }
 
-                form.querySelectorAll(".step-contract [data-tipo-adjunto]")
+                form.querySelectorAll(".step-files [data-tipo-adjunto]")
                     .forEach((tarjeta) => {
                         const idTipo = tarjeta.dataset.tipoAdjunto;
                         const archivo = tarjeta.querySelector('input[type="file"]');

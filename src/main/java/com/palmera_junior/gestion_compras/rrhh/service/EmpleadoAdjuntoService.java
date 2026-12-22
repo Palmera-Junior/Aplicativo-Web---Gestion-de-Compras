@@ -150,15 +150,18 @@ public class EmpleadoAdjuntoService implements IEmpleadoAdjuntoService {
     public EmpleadoAdjunto reemplazarDocumentoInicial(
             Integer idEmpleado, Long idAdjunto, MultipartFile archivo) {
         Empleado empleado = obtenerEmpleadoEditable(idEmpleado);
+        if (empleado.getEstado() != EstadoEmpleado.REGISTRO_INICIAL) {
+            throw new IllegalStateException(
+                "Los documentos iniciales solo se pueden cambiar durante Registro inicial");
+        }
         EmpleadoAdjunto anterior = obtenerDocumentoInicialVigente(idEmpleado, idAdjunto);
         byte[] contenido = archivoStorage.almacenar(archivo);
         if (contenido == null) {
             throw new IllegalArgumentException("Adjunta un archivo PDF");
         }
 
-        anterior.setVigente(false);
-        anterior.setPublicoQr(false);
-        adjuntoRepository.saveAndFlush(anterior);
+        adjuntoRepository.deleteAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleado(
+            idEmpleado, anterior.getTipoAdjunto().getIdTipoAdjuntoEmpleado());
         return guardarPdf(empleado, anterior.getTipoAdjunto(), anterior.getContrato(),
                 archivo, false, contenido);
     }
@@ -194,7 +197,7 @@ public class EmpleadoAdjuntoService implements IEmpleadoAdjuntoService {
         if (contenido == null) {
             throw new IllegalArgumentException("Adjunta un archivo PDF");
         }
-        if (!conservarVersiones && !tipo.isPermiteMultiplesVigentes()) {
+        if (!conservarVersiones) {
             List<EmpleadoAdjunto> anteriores = adjuntoRepository
                     .findAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleadoAndVigenteTrueOrderByFechaCargaDesc(
                             empleado.getIdEmpleado(), tipo.getIdTipoAdjuntoEmpleado());

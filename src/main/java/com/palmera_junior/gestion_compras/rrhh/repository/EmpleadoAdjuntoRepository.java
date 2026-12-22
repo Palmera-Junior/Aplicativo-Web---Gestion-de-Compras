@@ -16,6 +16,9 @@ public interface EmpleadoAdjuntoRepository extends JpaRepository<EmpleadoAdjunto
     List<EmpleadoAdjunto> findAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleadoAndVigenteTrueOrderByFechaCargaDesc(
             Integer idEmpleado, Integer idTipoAdjuntoEmpleado);
 
+    void deleteAllByEmpleado_IdEmpleadoAndTipoAdjunto_IdTipoAdjuntoEmpleado(
+            Integer idEmpleado, Integer idTipoAdjuntoEmpleado);
+
     @EntityGraph(attributePaths = {"tipoAdjunto", "empleado"})
     List<EmpleadoAdjunto> findAllByEmpleado_IdEmpleadoAndPublicoQrTrueAndVigenteTrueOrderByFechaCargaDesc(
             Integer idEmpleado);
