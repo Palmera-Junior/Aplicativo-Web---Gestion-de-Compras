@@ -287,7 +287,7 @@ public class EmpleadoRegistroWorkflowService {
         contrato.setArl(buscarCatalogoOpcional(form.getArlId(), arlRepository, "ARL"));
         contrato.setCajaCompensacion(buscarCatalogoOpcional(
                 form.getCajaCompensacionId(), cajaCompensacionRepository, "caja de compensación"));
-        contrato.setTarifaArlPorcentaje(validarDecimal10_2(
+        contrato.setTarifaArlPorcentaje(validarDecimal10_5(
                 "tarifa ARL", form.getTarifaArlPorcentaje()));
         contrato.setCondicionesEspecialesAplica(form.isCondicionesEspecialesAplica());
         contrato.setCondicionesEspeciales(form.isCondicionesEspecialesAplica()
@@ -758,6 +758,18 @@ public class EmpleadoRegistroWorkflowService {
                 || valor.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException(
                     concepto + " debe tener máximo 8 enteros y 2 decimales");
+        }
+        return valor;
+    }
+
+    private static BigDecimal validarDecimal10_5(String concepto, BigDecimal valor) {
+        if (valor == null) {
+            return null;
+        }
+        if (valor.abs().compareTo(new BigDecimal("99999.99999")) > 0
+                || valor.stripTrailingZeros().scale() > 5) {
+            throw new IllegalArgumentException(
+                    concepto + " debe tener máximo 5 enteros y 5 decimales");
         }
         return valor;
     }

@@ -1137,7 +1137,7 @@
                                 </div>
                                 <div class="rrhh-form-field"><label for="afp">Fondo de pensión (AFP) <span>*</span></label><select class="input-control" id="afp" th:field="*{afpId}" required><option value="">Selecciona fondo</option><option th:each="entidad : ${afpCatalogo}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
                                 <div class="rrhh-form-field"><label for="arl">ARL <span>*</span></label><select class="input-control" id="arl" th:field="*{arlId}" required><option value="">Selecciona ARL</option><option th:each="entidad : ${arlCatalogo}" th:value="${entidad.id}" th:text="${entidad.nombre}"></option></select></div>
-                                <div class="rrhh-form-field"><label for="tarifa-arl">Tarifa ARL (%)</label><input class="input-control" id="tarifa-arl" th:field="*{tarifaArlPorcentaje}" type="number" min="0" max="100" step="0.00001" data-no-negativo data-numerico-decimal data-decimales="5" data-maximo="100" placeholder="0.00000"></div>
+                                <div class="rrhh-form-field"><label for="tarifa-arl">Tarifa ARL (%)</label><input class="input-control" id="tarifa-arl" th:field="*{tarifaArlPorcentaje}" type="number" min="0" max="100" step="any" data-no-negativo data-numerico-decimal data-decimales="5" data-maximo="100" placeholder="0.00000"></div>
                                 <div class="rrhh-form-field">
                                     <label for="caja-compensacion-busqueda">Caja de compensación <span>*</span></label>
                                     <div class="autocomplete-container rrhh-autocomplete" data-rrhh-autocomplete="caja-compensacion">

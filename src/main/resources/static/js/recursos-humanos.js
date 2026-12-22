@@ -182,7 +182,6 @@
                     icono.setAttribute("aria-hidden", "true");
                     icono.textContent = "visibility";
                     enlace.append(icono);
-                    enlace.addEventListener("click", (evento) => evento.stopPropagation());
                     previews.append(enlace);
                 });
                 urlsPrevisualizacion.set(tarjeta, urls);
@@ -207,7 +206,6 @@
                     iconoVista.setAttribute("aria-hidden", "true");
                     iconoVista.textContent = "visibility";
                     enlace.append(iconoVista);
-                    enlace.addEventListener("click", (evento) => evento.stopPropagation());
                     const nombreGuardado = document.createElement("span");
                     nombreGuardado.className = "rrhh-upload-saved-name";
                     nombreGuardado.textContent =
@@ -479,8 +477,11 @@
                     const negativo = campo.value !== "" && Number.isFinite(valor) && valor < 0;
                     const superaMaximo = campo.value !== "" && Number.isFinite(maximo)
                         && Number.isFinite(valor) && valor > maximo;
+                    const decimalesIngresados = campo.value.includes(".")
+                        ? campo.value.split(".")[1]?.length || 0 : 0;
+                    const excedeDecimales = decimalesIngresados > decimales;
                     const formatoInvalido = campo.dataset.numericoDecimal !== undefined
-                        && (campo.validity.badInput || campo.validity.stepMismatch);
+                        && (campo.validity.badInput || campo.validity.stepMismatch || excedeDecimales);
                     const mensaje = negativo
                         ? "El valor no puede ser negativo."
                         : (superaMaximo ? `El valor máximo permitido es ${maximo}.`
@@ -895,13 +896,15 @@
                     "fecha-ingreso": "Fecha de ingreso",
                     "fecha-fin": "Fecha de finalización válida",
                     salario: "Salario básico",
-                    eps: "EPS",
+                    "eps-busqueda": "EPS",
+                    "caja-compensacion-busqueda": "Caja de compensación",
+                    "entidad-bancaria": "Entidad bancaria",
+                    "numero-cuenta": "Número de cuenta bancaria",
                     afp: "Fondo de pensión (AFP)",
+                    eps: "EPS",
                     arl: "ARL",
                     "caja-compensacion": "Caja de compensación",
-                    "auxilio-transporte": "Valor de auxilio de transporte",
-                    "auxilio-rodamiento": "Valor de auxilio de rodamiento",
-                    bonificacion: "Valor de bonificación no salarial",
+                    "tarifa-arl": "Tarifa ARL",
                     "condiciones-especiales": "Descripción de condiciones especiales"
                 };
                 const fechaIngreso = form.querySelector("#fecha-ingreso");
@@ -914,16 +917,48 @@
 
                 camposContratacion.forEach((campo) => {
                     if (campo.disabled || campo.type === "hidden" || campo.type === "checkbox") return;
+                    if (campo.closest(".rrhh-contract-concept-row")) return;
                     if (!campo.checkValidity()) {
                         if (campo.id === "fecha-fin" && fechaFinInvalida) return;
-                        faltantes.push(etiquetas[campo.id] || campo.labels?.[0]?.textContent
-                            ?.replace("*", "").trim() || "Un campo de contratación");
+                        const etiqueta = etiquetas[campo.id]
+                            || campo.closest(".rrhh-form-field")?.querySelector("label")
+                                ?.textContent.replace("*", "").trim()
+                            || campo.labels?.[0]?.textContent?.replace("*", "").trim();
+                        faltantes.push(etiqueta || `Campo de contratación (${campo.id || campo.name || "sin identificar"})`);
                     }
                 });
 
                 if (fechaFinInvalida) {
                     faltantes.push("La fecha de finalización debe ser posterior a la fecha de ingreso");
                 }
+
+                form.querySelectorAll("[data-rrhh-autocomplete]").forEach((contenedor) => {
+                    if (!contenedor.closest(".step-contract")) return;
+                    const oculto = contenedor.querySelector('input[type="hidden"]');
+                    const buscador = contenedor.querySelector(".rrhh-autocomplete-search");
+                    if (!oculto?.value) {
+                        faltantes.push(
+                            buscador?.id === "eps-busqueda" ? "EPS"
+                                : buscador?.id === "caja-compensacion-busqueda"
+                                    ? "Caja de compensación"
+                                    : "Selección de catálogo"
+                        );
+                    }
+                });
+
+                form.querySelectorAll(".rrhh-contract-concept-row").forEach((fila) => {
+                    const selector = fila.querySelector(".concepto-selector")
+                        || fila.querySelector(".concepto-selector-id");
+                    const nombre = fila.querySelector(".concepto-nombre")?.value
+                        || selector?.selectedOptions?.[0]?.text?.trim();
+                    const valor = fila.querySelector(".concepto-valor");
+                    const conceptoId = selector?.value;
+                    if (!conceptoId) {
+                        faltantes.push("Selecciona el concepto de una fila de auxilios/bonificaciones");
+                    } else if (!valor?.value.trim()) {
+                        faltantes.push(`Valor mensual de ${nombre || "concepto seleccionado"}`);
+                    }
+                });
 
                 form.querySelectorAll(".step-files [data-tipo-adjunto]")
                     .forEach((tarjeta) => {

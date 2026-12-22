@@ -5,13 +5,17 @@
         if (!toastRoot) return;
 
         toastRoot.classList.add('toast-root-visible');
-        if (typeof toastRoot.showPopover !== 'function') return;
+        if (typeof toastRoot.showPopover !== 'function') {
+            toastRoot.removeAttribute('popover');
+            return;
+        }
 
         try {
             if (toastRoot.matches(':popover-open')) toastRoot.hidePopover();
             toastRoot.showPopover();
         } catch (error) {
-            // El z-index mantiene el fallback para navegadores sin soporte completo de popover.
+            // Si el popover no puede abrirse, quitarlo permite el fallback fixed.
+            toastRoot.removeAttribute('popover');
         }
     };
 
@@ -20,7 +24,9 @@
 
         toastRoot = document.createElement('div');
         toastRoot.id = 'toast-root';
-        toastRoot.setAttribute('popover', 'manual');
+        if (typeof toastRoot.showPopover === 'function') {
+            toastRoot.setAttribute('popover', 'manual');
+        }
         toastRoot.setAttribute('role', 'status');
         toastRoot.setAttribute('aria-live', 'polite');
         document.body.appendChild(toastRoot);
@@ -44,6 +50,11 @@
         if (!mensaje) return;
 
         const root = obtenerRaiz();
+        const itemsExistentes = [...root.querySelectorAll('.toast-item')];
+        if (itemsExistentes.some(item => item.textContent === mensaje
+                && item.classList.contains(`toast-${tipo}`))) {
+            return;
+        }
         const item = document.createElement('div');
         item.className = `toast-item toast-${tipo}`;
         item.textContent = mensaje;
@@ -63,4 +74,25 @@
             }, 400);
         }, 3000);
     };
+
+    // Los mensajes flash deben mostrarse aunque otro script de la página falle.
+    // Este bloque no depende de recursos-humanos.js ni de sus eventos.
+    const mostrarMensajesFlash = () => {
+        document.querySelectorAll('.alert-success, .alerta-error').forEach((mensaje) => {
+            if (mensaje.dataset.toastMostrado === 'true') return;
+            const texto = mensaje.textContent.trim();
+            if (!texto) return;
+            mensaje.dataset.toastMostrado = 'true';
+            window.mostrarAppToast(
+                texto,
+                mensaje.classList.contains('alert-success') ? 'success' : 'error'
+            );
+        });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', mostrarMensajesFlash, { once: true });
+    } else {
+        mostrarMensajesFlash();
+    }
 })();
