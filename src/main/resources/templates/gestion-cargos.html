@@ -42,8 +42,127 @@
                        th:attr="aria-current=${vistaGestionCargos == 'asignaciones' ? 'page' : null}">
                         <span class="material-symbols" aria-hidden="true">inventory_2</span>Asignaciones
                     </a>
+                    <a th:href="@{/admin/catalogos/gestion-cargos(vista='auxilios-bonificaciones')}" class="view-tab"
+                        th:classappend="${vistaGestionCargos == 'auxilios-bonificaciones' ? ' active' : ''}"
+                        th:attr="aria-current=${vistaGestionCargos == 'auxilios-bonificaciones' ? 'page' : null}">
+                         <span class="material-symbols" aria-hidden="true">payments</span>Auxilios y bonificaciones
+                    </a>
                 </nav>
-                <div class="section-panel-header accent-blue">
+                <section th:if="${vistaGestionCargos == 'auxilios-bonificaciones'}"
+                         class="permission-management-content">
+                    <div class="gestion-cargos-toolbar">
+                        <div>
+                            <span class="gestion-cargos-eyebrow">Compensación contractual</span>
+                            <h2>Auxilios y bonificaciones</h2>
+                            <p>Administra los conceptos disponibles para los contratos.</p>
+                        </div>
+                        <div class="gestion-cargos-toolbar-actions">
+                            <span class="gestion-cargos-total"><strong th:text="${conceptosAuxiliosBonificaciones.size()}">0</strong> conceptos registrados</span>
+                            <button type="button" class="btn-primary catalog-create-button"
+                                    data-gestion-crear="auxilioBonificacion">
+                                <span class="material-symbols" aria-hidden="true">add</span>Nuevo concepto
+                            </button>
+                        </div>
+                    </div>
+                    <div class="filtros-section gestion-cargos-filters">
+                        <span class="filtro-icon"><span class="material-symbols-outlined" aria-hidden="true">search</span></span>
+                        <input type="search" class="input-control filtro-busqueda"
+                               data-gestion-buscar placeholder="Buscar por nombre..."
+                               aria-label="Buscar conceptos">
+                        <select class="input-control filtro-select" data-gestion-estado
+                                aria-label="Filtrar conceptos por estado">
+                            <option value="">Todos los estados</option>
+                            <option value="activo">Activos</option>
+                            <option value="inactivo">Inactivos</option>
+                        </select>
+                        <button type="button" class="btn-secondary btn-limpiar-filtro"
+                                data-gestion-limpiar title="Limpiar filtros" aria-label="Limpiar filtros">
+                            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                        </button>
+                    </div>
+                    <div class="admin-list">
+                        <div class="tabla-card">
+                            <div class="table-responsive">
+                                <table class="data-table admin-table gestion-cargos-table">
+                                    <thead><tr><th>Nombre</th><th>Tipo</th><th>Estado</th><th class="actions">Acciones</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="concepto : ${conceptosAuxiliosBonificaciones}" data-gestion-fila
+                                        th:attr="data-estado=${concepto.activo ? 'activo' : 'inactivo'}">
+                                        <td><strong class="gestion-cargos-record-name" th:text="${concepto.nombre}">Concepto</strong></td>
+                                        <td th:text="${concepto.tipo == T(com.palmera_junior.gestion_compras.rrhh.entity.Concepto.TipoConcepto).AUXILIO ? 'Auxilio' : 'Bonificación'}">Tipo</td>
+                                        <td><span class="gestion-cargos-status"
+                                                  th:classappend="${concepto.activo ? ' is-active' : ' is-inactive'}">
+                                            <span class="material-symbols" aria-hidden="true"
+                                                  th:text="${concepto.activo ? 'check_circle' : 'pause_circle'}">check_circle</span>
+                                            <span th:text="${concepto.activo ? 'Activo' : 'Inactivo'}">Activo</span>
+                                        </span></td>
+                                        <td class="actions gestion-cargos-actions">
+                                            <a class="btn-icon edit"
+                                               th:href="@{/admin/catalogos/gestion-cargos(vista='auxilios-bonificaciones',editarAuxilioBonificacionId=${concepto.id})}"
+                                               title="Editar concepto"
+                                               th:attr="aria-label='Editar concepto ' + ${concepto.nombre}">
+                                                <span class="material-symbols" aria-hidden="true">edit</span>
+                                            </a>
+                                            <form th:action="@{/admin/catalogos/gestion-cargos/auxilios-bonificaciones/estado}" method="post">
+                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                <input type="hidden" name="id" th:value="${concepto.id}">
+                                                <input type="hidden" name="activo" th:value="${!concepto.activo}">
+                                                <button class="btn-icon gestion-cargos-toggle"
+                                                        th:classappend="${concepto.activo ? '' : ' is-inactive'}"
+                                                        type="submit"
+                                                        th:title="${concepto.activo ? 'Desactivar concepto' : 'Activar concepto'}"
+                                                        th:attr="aria-label=${concepto.activo ? 'Desactivar concepto ' + concepto.nombre : 'Activar concepto ' + concepto.nombre}">
+                                                    <span class="material-symbols" aria-hidden="true"
+                                                          th:text="${concepto.activo ? 'toggle_on' : 'toggle_off'}">toggle_on</span>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(conceptosAuxiliosBonificaciones)}" class="gestion-cargos-empty-row">
+                                        <td colspan="4">Aún no hay conceptos registrados.</td>
+                                    </tr>
+                                    <tr data-gestion-sin-resultados hidden class="gestion-cargos-empty-row">
+                                        <td colspan="4">No encontramos conceptos con esos filtros.</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-card catalog-drawer" data-entity="auxilioBonificacion" hidden
+                         th:attr="data-edicion=${conceptoAuxilioBonificacionForm.id != null}">
+                        <form th:action="@{/admin/catalogos/gestion-cargos/auxilios-bonificaciones}"
+                              method="post" th:object="${conceptoAuxilioBonificacionForm}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="id" th:value="*{id}">
+                            <div class="form-grid-2">
+                                <label class="form-group">Nombre del concepto
+                                    <input class="input-control" name="nombre" maxlength="150"
+                                           th:value="*{nombre}" placeholder="Ej. Auxilio de conectividad" required>
+                                </label>
+                                <label class="form-group">Tipo
+                                    <select class="input-control" name="tipo" required>
+                                        <option th:each="tipoConcepto : ${tiposConcepto}"
+                                                th:value="${tipoConcepto}"
+                                                th:selected="*{tipo} == ${tipoConcepto}"
+                                                th:text="${tipoConcepto == T(com.palmera_junior.gestion_compras.rrhh.entity.Concepto.TipoConcepto).AUXILIO ? 'Auxilio' : 'Bonificación'}"></option>
+                                    </select>
+                                </label>
+                                <label class="checkbox-chip">
+                                    <input type="checkbox" name="activo" value="true" th:checked="*{activo}">
+                                    <span>Concepto activo</span>
+                                </label>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-cancel" type="button" data-gestion-cerrar>Cancelar</button>
+                                <button class="btn-primary" type="submit">
+                                    <span class="material-symbols" aria-hidden="true">save</span>Guardar concepto
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+                <div th:if="${vistaGestionCargos != 'auxilios-bonificaciones'}" class="section-panel-header accent-blue">
                     <span class="material-symbols" aria-hidden="true">work</span>
                     <div class="section-panel-copy">
                         <h1>Gestión de cargos</h1>

@@ -1046,11 +1046,81 @@
                                 <div class="rrhh-form-field"><label for="salario">Salario básico (COP) <span>*</span></label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="salario" type="text" inputmode="decimal" maxlength="13" th:value="${registroEmpleado.salarioBasico != null ? #numbers.formatDecimal(registroEmpleado.salarioBasico, 1, 'POINT', 0, 'COMMA') : ''}" required placeholder="3.650.201"><input id="salario-valor" type="hidden" th:field="*{salarioBasico}"></div></div>
                             </div>
                         </fieldset>
-                        <fieldset class="rrhh-form-section"><legend>Auxilios y bonificaciones</legend>
-                            <div class="rrhh-compensation-grid">
-                                <div class="rrhh-compensation-card"><label class="rrhh-inline-check"><input type="checkbox" th:field="*{auxilioTransporteAplica}" data-requiere-valor="auxilio-transporte"><span>Aplica auxilio de transporte</span></label><div class="rrhh-form-field"><label for="auxilio-transporte">Valor mensual (COP)</label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="auxilio-transporte" th:field="*{auxilioTransporteValor}" data-valor-para="auxilio-transporte" data-no-negativo data-numerico-decimal type="number" min="0" step="0.01" placeholder="0.00" disabled></div></div></div>
-                                <div class="rrhh-compensation-card"><label class="rrhh-inline-check"><input type="checkbox" th:field="*{auxilioRodamientoAplica}" data-requiere-valor="auxilio-rodamiento"><span>Aplica auxilio de rodamiento</span></label><div class="rrhh-form-field"><label for="auxilio-rodamiento">Valor mensual (COP)</label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="auxilio-rodamiento" th:field="*{auxilioRodamientoValor}" data-valor-para="auxilio-rodamiento" data-no-negativo data-numerico-decimal type="number" min="0" step="0.01" placeholder="0.00" disabled></div></div></div>
-                                <div class="rrhh-compensation-card"><label class="rrhh-inline-check"><input type="checkbox" th:field="*{bonificacionNoSalarialAplica}" data-requiere-valor="bonificacion"><span>Aplica bonificación no salarial</span></label><div class="rrhh-form-field"><label for="bonificacion">Valor mensual (COP)</label><div class="rrhh-input-prefix"><span>$</span><input class="input-control" id="bonificacion" th:field="*{bonificacionNoSalarialValor}" data-valor-para="bonificacion" data-no-negativo data-numerico-decimal type="number" min="0" step="0.01" placeholder="0.00" disabled></div></div></div>
+                        <fieldset class="rrhh-form-section" id="seccion-conceptos-contrato">
+                            <legend>Auxilios y bonificaciones</legend>
+                            <div class="rrhh-contract-concepts">
+                                <div class="rrhh-contract-concepts-actions">
+                                    <button type="button" id="agregar-concepto-contrato"
+                                            class="btn-primary" aria-expanded="false"
+                                            aria-controls="panel-catalogo-conceptos">+ Agregar concepto</button>
+                                </div>
+                                <div id="panel-catalogo-conceptos"
+                                     class="rrhh-concept-catalog-panel" hidden>
+                                    <div class="rrhh-concept-catalog-search">
+                                        <input type="search" id="buscar-concepto-contrato"
+                                               class="input-control"
+                                               placeholder="Buscar concepto">
+                                    </div>
+                                    <div class="rrhh-concept-catalog-list">
+                                        <button th:each="conceptoCatalogo : ${conceptosAuxiliosBonificaciones}"
+                                                type="button"
+                                                class="rrhh-concept-catalog-item"
+                                                hidden
+                                                th:data-id="${conceptoCatalogo.id}"
+                                                th:data-nombre="${conceptoCatalogo.nombre}"
+                                                th:data-tipo="${conceptoCatalogo.tipo}">
+                                            <span>
+                                                <strong th:text="${conceptoCatalogo.nombre}"></strong>
+                                                <small th:text="${conceptoCatalogo.tipo == T(com.palmera_junior.gestion_compras.rrhh.entity.Concepto.TipoConcepto).AUXILIO ? 'Auxilio' : 'Bonificación'}"></small>
+                                            </span>
+                                            <span class="rrhh-concept-catalog-add">Agregar</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="rrhh-contract-concepts-header">
+                                    <span>Concepto</span><span>Tipo</span><span>Valor mensual (COP)</span><span></span>
+                                </div>
+                                <div id="filas-conceptos-contrato">
+                                    <div th:each="conceptoAsignado, stat : *{conceptos}"
+                                         class="rrhh-contract-concept-row">
+                                        <select th:field="*{conceptos[__${stat.index}__].conceptoId}"
+                                                class="input-control concepto-selector" required>
+                                            <option th:each="conceptoCatalogo : ${conceptosAuxiliosBonificaciones}"
+                                                    th:value="${conceptoCatalogo.id}"
+                                                    th:text="${conceptoCatalogo.nombre}"
+                                                    th:attr="data-tipo=${conceptoCatalogo.tipo}"></option>
+                                        </select>
+                                        <span class="concepto-tipo"></span>
+                                        <div class="rrhh-input-prefix">
+                                            <span>$</span>
+                                            <input type="hidden"
+                                                   th:field="*{conceptos[__${stat.index}__].valor}">
+                                            <input class="input-control concepto-valor"
+                                                   type="text" inputmode="numeric" required
+                                                   placeholder="541.560">
+                                        </div>
+                                        <button type="button" class="rrhh-concept-remove"
+                                                aria-label="Quitar concepto">&times;</button>
+                                    </div>
+                                </div>
+                                <template id="plantilla-concepto-contrato">
+                                    <div class="rrhh-contract-concept-row">
+                                        <input type="hidden" class="concepto-selector-id">
+                                        <input type="text" class="input-control concepto-nombre" readonly>
+                                        <span class="concepto-tipo"></span>
+                                        <div class="rrhh-input-prefix">
+                                            <span>$</span>
+                                            <input class="input-control concepto-valor"
+                                                   type="text" inputmode="numeric" required placeholder="541.560">
+                                            <input type="hidden" class="concepto-valor-real">
+                                        </div>
+                                        <button type="button" class="rrhh-concept-remove"
+                                                aria-label="Quitar concepto">&times;</button>
+                                    </div>
+                                </template>
+                                <div class="rrhh-contract-concepts-total">
+                                    Total mensual: <strong id="total-conceptos-contrato">$0</strong>
+                                </div>
                             </div>
                         </fieldset>
                         <fieldset class="rrhh-form-section"><legend>Afiliaciones y seguridad social</legend>

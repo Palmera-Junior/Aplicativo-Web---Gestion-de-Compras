@@ -28,6 +28,8 @@ import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 import com.palmera_junior.gestion_compras.rrhh.entity.EtapaAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.GrupoAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.ContratoEmpleado;
+import com.palmera_junior.gestion_compras.rrhh.entity.ContratoConcepto;
+import com.palmera_junior.gestion_compras.rrhh.entity.Concepto;
 import com.palmera_junior.gestion_compras.rrhh.entity.CatalogoRrhh;
 import com.palmera_junior.gestion_compras.rrhh.entity.TipoAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.EstadoEmpleado;
@@ -40,6 +42,8 @@ import com.palmera_junior.gestion_compras.rrhh.repository.CargoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EntidadBancariaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EpsRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.ContratoEmpleadoRepository;
+import com.palmera_junior.gestion_compras.rrhh.repository.ConceptoRepository;
+import com.palmera_junior.gestion_compras.rrhh.repository.ContratoConceptoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EmpleadoAdjuntoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EmpleadoAdjuntoRequeridoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.NivelEducativoRepository;
@@ -70,6 +74,8 @@ public class EmpleadoRegistroWorkflowService {
     private final AsignacionHerramientaService asignacionHerramientaService;
     private final EmpleadoRepository empleadoRepository;
     private final ContratoEmpleadoRepository contratoRepository;
+    private final ContratoConceptoRepository contratoConceptoRepository;
+    private final ConceptoRepository conceptoRepository;
     private final EmpleadoAdjuntoRepository adjuntoRepository;
     private final EmpleadoAdjuntoRequeridoRepository requeridoRepository;
     private final TipoAdjuntoEmpleadoRepository tipoAdjuntoRepository;
@@ -266,12 +272,6 @@ public class EmpleadoRegistroWorkflowService {
                 form.getNumeroCuentaBancaria(), "El número de cuenta bancaria");
         ValidacionDatosEmpleado.validarNoNegativo("salario básico", form.getSalarioBasico());
         ValidacionDatosEmpleado.validarNoNegativo("tarifa ARL", form.getTarifaArlPorcentaje());
-        ValidacionDatosEmpleado.validarNoNegativo(
-                "auxilio de transporte", form.getAuxilioTransporteValor());
-        ValidacionDatosEmpleado.validarNoNegativo(
-                "auxilio de rodamiento", form.getAuxilioRodamientoValor());
-        ValidacionDatosEmpleado.validarNoNegativo(
-                "bonificación no salarial", form.getBonificacionNoSalarialValor());
         contrato.setFechaIngreso(form.getFechaIngreso());
         contrato.setFechaFin(form.getFechaFin());
         contrato.setSalarioBasico(validarDecimal10_2("salario básico", form.getSalarioBasico()));
@@ -289,18 +289,6 @@ public class EmpleadoRegistroWorkflowService {
                 form.getCajaCompensacionId(), cajaCompensacionRepository, "caja de compensación"));
         contrato.setTarifaArlPorcentaje(validarDecimal10_2(
                 "tarifa ARL", form.getTarifaArlPorcentaje()));
-        contrato.setAuxilioTransporteAplica(form.isAuxilioTransporteAplica());
-        contrato.setAuxilioTransporteValor(valorAplicable(
-                "auxilio de transporte", form.isAuxilioTransporteAplica(),
-                form.getAuxilioTransporteValor()));
-        contrato.setAuxilioRodamientoAplica(form.isAuxilioRodamientoAplica());
-        contrato.setAuxilioRodamientoValor(valorAplicable(
-                "auxilio de rodamiento", form.isAuxilioRodamientoAplica(),
-                form.getAuxilioRodamientoValor()));
-        contrato.setBonificacionNoSalarialAplica(form.isBonificacionNoSalarialAplica());
-        contrato.setBonificacionNoSalarialValor(valorAplicable(
-                "bonificación no salarial", form.isBonificacionNoSalarialAplica(),
-                form.getBonificacionNoSalarialValor()));
         contrato.setCondicionesEspecialesAplica(form.isCondicionesEspecialesAplica());
         contrato.setCondicionesEspeciales(form.isCondicionesEspecialesAplica()
                 ? normalizar(form.getCondicionesEspeciales()) : null);
@@ -313,7 +301,43 @@ public class EmpleadoRegistroWorkflowService {
             throw new IllegalArgumentException(
                     "Describe las condiciones especiales del contrato");
         }
+        if (contrato.getIdContratoEmpleado() == null) {
+            contratoRepository.saveAndFlush(contrato);
+        }
+        sincronizarConceptosContrato(contrato, form);
         return contrato;
+    }
+
+    private void sincronizarConceptosContrato(
+            ContratoEmpleado contrato, EmpleadoRegistroForm form) {
+        contratoConceptoRepository.deleteByContratoIdContratoEmpleado(
+                contrato.getIdContratoEmpleado());
+        if (form.getConceptos() == null) {
+            return;
+        }
+        java.util.HashSet<Integer> conceptosVistos = new java.util.HashSet<>();
+        for (EmpleadoRegistroForm.ContratoConceptoForm asignacion : form.getConceptos()) {
+            if (asignacion == null || asignacion.getConceptoId() == null) {
+                continue;
+            }
+            if (!conceptosVistos.add(asignacion.getConceptoId())) {
+                throw new IllegalArgumentException("No repitas conceptos en el contrato");
+            }
+            if (asignacion.getValor() == null
+                    || asignacion.getValor().signum() < 0) {
+                throw new IllegalArgumentException("El valor del concepto debe ser mayor o igual a cero");
+            }
+            Concepto concepto = conceptoRepository.findById(asignacion.getConceptoId())
+                    .filter(Concepto::isActivo)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "El concepto seleccionado no existe o está inactivo"));
+            ContratoConcepto relacion = new ContratoConcepto();
+            relacion.setContrato(contrato);
+            relacion.setConcepto(concepto);
+            relacion.setValor(validarDecimal15_2(
+                    "valor de concepto", asignacion.getValor()));
+            contratoConceptoRepository.save(relacion);
+        }
     }
 
     private Empleado validarEmpleadoEnContratacion(
@@ -392,12 +416,19 @@ public class EmpleadoRegistroWorkflowService {
         form.setFechaIngreso(contrato.getFechaIngreso());
         form.setFechaFin(contrato.getFechaFin());
         form.setSalarioBasico(contrato.getSalarioBasico());
-        form.setAuxilioTransporteAplica(contrato.isAuxilioTransporteAplica());
-        form.setAuxilioTransporteValor(contrato.getAuxilioTransporteValor());
-        form.setAuxilioRodamientoAplica(contrato.isAuxilioRodamientoAplica());
-        form.setAuxilioRodamientoValor(contrato.getAuxilioRodamientoValor());
-        form.setBonificacionNoSalarialAplica(contrato.isBonificacionNoSalarialAplica());
-        form.setBonificacionNoSalarialValor(contrato.getBonificacionNoSalarialValor());
+        form.setConceptos(contratoConceptoRepository
+                .findByContratoIdContratoEmpleadoOrderByConceptoNombreAsc(
+                        contrato.getIdContratoEmpleado())
+                .stream()
+                .map(relacion -> {
+                    EmpleadoRegistroForm.ContratoConceptoForm asignacion =
+                            new EmpleadoRegistroForm.ContratoConceptoForm();
+                    asignacion.setConceptoId(relacion.getConcepto().getId());
+                    asignacion.setValor(relacion.getValor());
+                    return asignacion;
+                })
+                .collect(java.util.stream.Collectors.toCollection(
+                        java.util.ArrayList::new)));
         form.setEpsId(contrato.getEps() == null ? null : contrato.getEps().getId());
         form.setAfpId(contrato.getAfp() == null ? null : contrato.getAfp().getId());
         form.setArlId(contrato.getArl() == null ? null : contrato.getArl().getId());
@@ -727,6 +758,18 @@ public class EmpleadoRegistroWorkflowService {
                 || valor.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException(
                     concepto + " debe tener máximo 8 enteros y 2 decimales");
+        }
+        return valor;
+    }
+
+    private static BigDecimal validarDecimal15_2(String concepto, BigDecimal valor) {
+        if (valor == null) {
+            return null;
+        }
+        if (valor.abs().compareTo(new BigDecimal("9999999999999.99")) > 0
+                || valor.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException(
+                    concepto + " debe tener máximo 13 enteros y 2 decimales");
         }
         return valor;
     }

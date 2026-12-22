@@ -63,6 +63,7 @@ import com.palmera_junior.gestion_compras.rrhh.repository.ArlRepository;
 import com.palmera_junior.gestion_compras.rrhh.service.AsignacionHerramientaService;
 import com.palmera_junior.gestion_compras.rrhh.repository.AreaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.CajaCompensacionRepository;
+import com.palmera_junior.gestion_compras.rrhh.repository.ConceptoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.CargoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EntidadBancariaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.EpsRepository;
@@ -103,6 +104,7 @@ public class RecursosHumanosController {
     private final AfpRepository afpRepository;
     private final ArlRepository arlRepository;
     private final CajaCompensacionRepository cajaCompensacionRepository;
+    private final ConceptoRepository conceptoRepository;
 
     @Value("${rrhh.qr.base-url:}")
     private String qrBaseUrl = "";
@@ -127,7 +129,8 @@ public class RecursosHumanosController {
             EpsRepository epsRepository,
             AfpRepository afpRepository,
             ArlRepository arlRepository,
-            CajaCompensacionRepository cajaCompensacionRepository) {
+            CajaCompensacionRepository cajaCompensacionRepository,
+            ConceptoRepository conceptoRepository) {
         this.empleadoService = empleadoService;
         this.contratoEmpleadoService = contratoEmpleadoService;
         this.empleadoQrService = empleadoQrService;
@@ -147,6 +150,7 @@ public class RecursosHumanosController {
         this.afpRepository = afpRepository;
         this.arlRepository = arlRepository;
         this.cajaCompensacionRepository = cajaCompensacionRepository;
+        this.conceptoRepository = conceptoRepository;
     }
 
     /** Constructor compatible con pruebas y extensiones que usan el contrato previo. */
@@ -171,7 +175,7 @@ public class RecursosHumanosController {
                 usuarioService, areaRepository, cargoRepository, centroCostoRepository,
                 nivelEducativoRepository, tipoContratoRepository, tipoPagoRepository,
                 entidadBancariaRepository, epsRepository, afpRepository, arlRepository,
-                cajaCompensacionRepository);
+                cajaCompensacionRepository, null);
     }
 
     @GetMapping("/recursos-humanos/dashboard")
@@ -400,6 +404,10 @@ public class RecursosHumanosController {
                 ? cajaCompensacionRepository.findAll().stream()
                         .filter(CajaCompensacion::isActivo).toList()
                 : List.of());
+        model.addAttribute("conceptosAuxiliosBonificaciones",
+                esEdicionContratacion
+                        ? conceptoRepository.findAllByActivoTrueOrderByNombreAsc()
+                        : List.of());
         if (error != null && !error.isBlank()) {
             model.addAttribute("mensajeError", error);
         }

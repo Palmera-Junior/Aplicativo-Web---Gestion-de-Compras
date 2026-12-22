@@ -35,6 +35,15 @@
             icon: "inventory_2",
             createAction: "Crear herramienta",
             editAction: "Guardar herramienta"
+        },
+        auxilioBonificacion: {
+            title: "Nuevo auxilio o bonificación",
+            editTitle: "Editar auxilio o bonificación",
+            description: "Crea un concepto disponible para los contratos.",
+            editDescription: "Actualiza el concepto seleccionado.",
+            icon: "payments",
+            createAction: "Crear concepto",
+            editAction: "Guardar concepto"
         }
     };
     const backdrop = document.getElementById("gestion-cargos-backdrop");

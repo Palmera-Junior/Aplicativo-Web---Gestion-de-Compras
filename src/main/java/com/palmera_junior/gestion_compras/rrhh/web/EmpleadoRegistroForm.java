@@ -2,6 +2,8 @@ package com.palmera_junior.gestion_compras.rrhh.web;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,6 +13,7 @@ import com.palmera_junior.gestion_compras.entity.TipoDocumentoEmpleado;
 import com.palmera_junior.gestion_compras.entity.TipoSangre;
 
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
@@ -63,6 +66,7 @@ public class EmpleadoRegistroForm {
     private BigDecimal auxilioRodamientoValor;
     private boolean bonificacionNoSalarialAplica;
     private BigDecimal bonificacionNoSalarialValor;
+    private List<ContratoConceptoForm> conceptos = new ArrayList<>();
     private Integer epsId;
     private Integer afpId;
     private Integer arlId;
@@ -70,4 +74,12 @@ public class EmpleadoRegistroForm {
     private Integer cajaCompensacionId;
     private boolean condicionesEspecialesAplica;
     private String condicionesEspeciales;
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class ContratoConceptoForm {
+        private Integer conceptoId;
+        private BigDecimal valor;
+    }
 }

@@ -1012,6 +1012,154 @@
                 }
             });
 
+            const contenedorConceptos = document.getElementById("filas-conceptos-contrato");
+            const plantillaConceptos = document.getElementById("plantilla-concepto-contrato");
+            const botonAgregarConcepto = document.getElementById("agregar-concepto-contrato");
+            const panelCatalogoConceptos = document.getElementById("panel-catalogo-conceptos");
+            const formatearMiles = (valor) =>
+                String(valor || "").replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            const valorNumerico = (valor) =>
+                Number(String(valor || "").replace(/\./g, "").replace(",", ".")) || 0;
+
+            const actualizarTipoConcepto = (fila) => {
+                const selector = fila.querySelector(".concepto-selector");
+                const tipo = fila.querySelector(".concepto-tipo");
+                if (!tipo) return;
+                if (selector) {
+                    const opcion = selector.options[selector.selectedIndex];
+                    const valorTipo = opcion?.dataset.tipo;
+                    tipo.textContent = valorTipo === "AUXILIO" ? "Auxilio"
+                        : valorTipo === "BONIFICACION" ? "Bonificación" : "";
+                }
+            };
+
+            const actualizarTotalConceptos = () => {
+                const total = Array.from(contenedorConceptos?.querySelectorAll(".rrhh-contract-concept-row") || [])
+                    .reduce((suma, fila) => suma + valorNumerico(
+                        fila.querySelector(".concepto-valor")?.value), 0);
+                const totalElemento = document.getElementById("total-conceptos-contrato");
+                if (totalElemento) totalElemento.textContent = "$" + formatearMiles(total);
+            };
+
+            const idsConceptosAsignados = () => new Set(
+                Array.from(contenedorConceptos?.querySelectorAll(".rrhh-contract-concept-row") || [])
+                    .map(fila => fila.querySelector(".concepto-selector")?.value
+                        || fila.querySelector(".concepto-selector-id")?.value)
+                    .filter(Boolean));
+
+            const normalizarTextoConcepto = (texto) => String(texto || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+
+            const filtrarCatalogoConceptos = () => {
+                const busqueda = document.getElementById("buscar-concepto-contrato");
+                const texto = normalizarTextoConcepto(busqueda?.value);
+                panelCatalogoConceptos?.querySelectorAll(".rrhh-concept-catalog-item").forEach(item => {
+                    const coincide = texto.length > 0
+                        && normalizarTextoConcepto(item.dataset.nombre).includes(texto);
+                    item.hidden = !coincide || item.disabled;
+                });
+            };
+
+            const actualizarDisponibilidadCatalogo = () => {
+                const asignados = idsConceptosAsignados();
+                panelCatalogoConceptos?.querySelectorAll(".rrhh-concept-catalog-item").forEach(item => {
+                    const agregado = asignados.has(item.dataset.id);
+                    item.disabled = agregado;
+                    item.querySelector(".rrhh-concept-catalog-add").textContent =
+                        agregado ? "Agregado" : "Agregar";
+                });
+                filtrarCatalogoConceptos();
+            };
+
+            const actualizarNombresConceptos = () => {
+                Array.from(contenedorConceptos?.querySelectorAll(".rrhh-contract-concept-row") || [])
+                    .forEach((fila, indice) => {
+                        const id = fila.querySelector(".concepto-selector")
+                            || fila.querySelector(".concepto-selector-id");
+                        const valor = fila.querySelector(".concepto-valor-real")
+                            || fila.querySelector(".rrhh-input-prefix input[type='hidden']");
+                        if (id) id.name = `conceptos[${indice}].conceptoId`;
+                        if (valor) valor.name = `conceptos[${indice}].valor`;
+                    });
+                actualizarDisponibilidadCatalogo();
+            };
+
+            const agregarFilaConcepto = (item) => {
+                if (!contenedorConceptos || !plantillaConceptos) return;
+                const fila = plantillaConceptos.content.firstElementChild.cloneNode(true);
+                const id = fila.querySelector(".concepto-selector-id");
+                const nombre = fila.querySelector(".concepto-nombre");
+                const tipo = fila.querySelector(".concepto-tipo");
+                id.value = item.dataset.id;
+                nombre.value = item.dataset.nombre;
+                tipo.textContent = item.dataset.tipo === "AUXILIO" ? "Auxilio" : "Bonificación";
+                contenedorConceptos.appendChild(fila);
+                actualizarNombresConceptos();
+                panelCatalogoConceptos.hidden = true;
+                botonAgregarConcepto?.setAttribute("aria-expanded", "false");
+                const busqueda = document.getElementById("buscar-concepto-contrato");
+                if (busqueda) busqueda.value = "";
+                filtrarCatalogoConceptos();
+                fila.querySelector(".concepto-valor")?.focus();
+            };
+
+            botonAgregarConcepto?.addEventListener("click", () => {
+                if (!panelCatalogoConceptos) return;
+                panelCatalogoConceptos.hidden = !panelCatalogoConceptos.hidden;
+                botonAgregarConcepto.setAttribute("aria-expanded",
+                    String(!panelCatalogoConceptos.hidden));
+                if (!panelCatalogoConceptos.hidden) {
+                    const busqueda = document.getElementById("buscar-concepto-contrato");
+                    if (busqueda) {
+                        busqueda.value = "";
+                        filtrarCatalogoConceptos();
+                        busqueda.focus();
+                    }
+                }
+            });
+            panelCatalogoConceptos?.addEventListener("click", (event) => {
+                const item = event.target.closest(".rrhh-concept-catalog-item");
+                if (item && !item.disabled) agregarFilaConcepto(item);
+            });
+            document.getElementById("buscar-concepto-contrato")?.addEventListener("input", (event) => {
+                filtrarCatalogoConceptos();
+            });
+            contenedorConceptos?.addEventListener("input", (event) => {
+                if (!event.target.classList.contains("concepto-valor")) return;
+                event.target.value = formatearMiles(event.target.value);
+                const fila = event.target.closest(".rrhh-contract-concept-row");
+                const oculto = fila?.querySelector(".concepto-valor-real")
+                    || fila?.querySelector(".rrhh-input-prefix input[type='hidden']");
+                if (oculto) oculto.value = String(valorNumerico(event.target.value));
+                actualizarTotalConceptos();
+            });
+            contenedorConceptos?.addEventListener("click", (event) => {
+                if (!event.target.classList.contains("rrhh-concept-remove")) return;
+                event.target.closest(".rrhh-contract-concept-row")?.remove();
+                actualizarNombresConceptos();
+                actualizarTotalConceptos();
+            });
+            formRegistro?.addEventListener("submit", () => {
+                contenedorConceptos?.querySelectorAll(".rrhh-contract-concept-row").forEach((fila) => {
+                    const visible = fila.querySelector(".concepto-valor");
+                    const oculto = fila.querySelector(".concepto-valor-real")
+                        || fila.querySelector(".rrhh-input-prefix input[type='hidden']");
+                    if (visible && oculto) oculto.value = String(valorNumerico(visible.value));
+                });
+            });
+            contenedorConceptos?.querySelectorAll(".rrhh-contract-concept-row").forEach((fila) => {
+                actualizarTipoConcepto(fila);
+                const visible = fila.querySelector(".concepto-valor");
+                const oculto = fila.querySelector(".rrhh-input-prefix input[type='hidden']");
+                if (visible && oculto && oculto.value) visible.value = formatearMiles(oculto.value);
+            });
+            actualizarNombresConceptos();
+            actualizarTotalConceptos();
+            filtrarCatalogoConceptos();
+
             const mensajeExito = document.querySelector(".alert-success");
             const mensajeError = document.querySelector(".alerta-error");
             if (mensajeExito?.textContent.trim()) {

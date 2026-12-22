@@ -15,11 +15,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.palmera_junior.gestion_compras.rrhh.entity.Area;
 import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
+import com.palmera_junior.gestion_compras.rrhh.entity.Concepto;
 import com.palmera_junior.gestion_compras.rrhh.entity.GrupoAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.entity.Herramienta;
 import com.palmera_junior.gestion_compras.rrhh.entity.TipoAdjuntoEmpleado;
 import com.palmera_junior.gestion_compras.rrhh.repository.AreaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.CargoRepository;
+import com.palmera_junior.gestion_compras.rrhh.repository.ConceptoRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.HerramientaRepository;
 import com.palmera_junior.gestion_compras.rrhh.repository.TipoAdjuntoEmpleadoRepository;
 import com.palmera_junior.gestion_compras.rrhh.service.ConfiguracionCargoService;
@@ -32,7 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class GestionCargosController {
 
     private static final Set<String> VISTAS = Set.of(
-            "areas", "cargos", "conceptos", "asignaciones");
+            "areas", "cargos", "conceptos", "asignaciones", "auxilios-bonificaciones");
     private static final List<GrupoAdjuntoEmpleado> GRUPOS_CONCEPTOS = List.of(
             GrupoAdjuntoEmpleado.INGRESO,
             GrupoAdjuntoEmpleado.VEHICULO,
@@ -43,6 +45,7 @@ public class GestionCargosController {
     private final CargoRepository cargoRepository;
     private final HerramientaRepository herramientaRepository;
     private final TipoAdjuntoEmpleadoRepository tipoAdjuntoRepository;
+    private final ConceptoRepository conceptoRepository;
     private final ConfiguracionCargoService configuracionService;
 
     @GetMapping("/admin/catalogos/gestion-cargos")
@@ -55,6 +58,7 @@ public class GestionCargosController {
             @RequestParam(required = false) Integer editarHerramientaId,
             @RequestParam(required = false) Integer nuevoConceptoId,
             @RequestParam(required = false) Integer nuevaHerramientaId,
+            @RequestParam(required = false) Integer editarAuxilioBonificacionId,
             Model model) {
         String vistaActiva = VISTAS.contains(vista) ? vista : "cargos";
         List<Area> areas = areaRepository.findAll().stream()
@@ -126,7 +130,59 @@ public class GestionCargosController {
             herramientasSeleccionadas.add(nuevaHerramientaId);
         }
         model.addAttribute("herramientasSeleccionadas", herramientasSeleccionadas);
+        model.addAttribute("conceptosAuxiliosBonificaciones",
+                conceptoRepository.findAllByOrderByNombreAsc());
+        model.addAttribute("conceptoAuxilioBonificacionForm",
+                editarAuxilioBonificacionId == null
+                        ? new Concepto()
+                        : conceptoRepository.findById(editarAuxilioBonificacionId)
+                                .orElseGet(Concepto::new));
+        model.addAttribute("tiposConcepto", Concepto.TipoConcepto.values());
         return "gestion-cargos";
+    }
+
+    @PostMapping("/admin/catalogos/gestion-cargos/auxilios-bonificaciones")
+    public String guardarAuxilioBonificacion(
+            @RequestParam(required = false) Integer id,
+            @RequestParam String nombre,
+            @RequestParam Concepto.TipoConcepto tipo,
+            @RequestParam(defaultValue = "false") boolean activo,
+            RedirectAttributes redirectAttributes) {
+        try {
+            String nombreNormalizado = normalizar(nombre, "nombre", 150);
+            boolean duplicado = id == null
+                    ? conceptoRepository.existsByNombreIgnoreCase(nombreNormalizado)
+                    : conceptoRepository.existsByNombreIgnoreCaseAndIdNot(nombreNormalizado, id);
+            if (duplicado) {
+                throw new IllegalArgumentException("Ya existe un concepto con ese nombre");
+            }
+            Concepto concepto = id == null
+                    ? new Concepto()
+                    : conceptoRepository.findById(id).orElseThrow(
+                            () -> new IllegalArgumentException("El concepto ya no existe"));
+            concepto.setNombre(nombreNormalizado);
+            concepto.setTipo(tipo);
+            concepto.setActivo(activo);
+            conceptoRepository.saveAndFlush(concepto);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage", "Concepto guardado correctamente.");
+        } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/catalogos/gestion-cargos?vista=auxilios-bonificaciones";
+    }
+
+    @PostMapping("/admin/catalogos/gestion-cargos/auxilios-bonificaciones/estado")
+    public String cambiarEstadoAuxilioBonificacion(
+            @RequestParam Integer id,
+            @RequestParam boolean activo,
+            RedirectAttributes redirectAttributes) {
+        conceptoRepository.findById(id).ifPresentOrElse(concepto -> {
+            concepto.setActivo(activo);
+            conceptoRepository.save(concepto);
+        }, () -> redirectAttributes.addFlashAttribute(
+                "errorMessage", "El concepto ya no existe."));
+        return "redirect:/admin/catalogos/gestion-cargos?vista=auxilios-bonificaciones";
     }
 
     @PostMapping("/admin/catalogos/gestion-cargos/areas")

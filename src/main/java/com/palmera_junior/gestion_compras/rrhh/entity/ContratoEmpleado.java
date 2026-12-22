@@ -5,8 +5,6 @@ import java.time.LocalDate;
 
 import com.palmera_junior.gestion_compras.entity.Empleado;
 import com.palmera_junior.gestion_compras.entity.Usuario;
-import com.palmera_junior.gestion_compras.rrhh.entity.Area;
-import com.palmera_junior.gestion_compras.rrhh.entity.Cargo;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +17,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import lombok.Getter;
@@ -84,22 +83,22 @@ public class ContratoEmpleado {
     @Column(name = "salario_basico", precision = 10, scale = 2)
     private BigDecimal salarioBasico;
 
-    @Column(name = "auxilio_transporte_aplica", nullable = false)
+    @Transient
     private boolean auxilioTransporteAplica;
 
-    @Column(name = "auxilio_transporte_valor", precision = 10, scale = 2)
+    @Transient
     private BigDecimal auxilioTransporteValor;
 
-    @Column(name = "auxilio_rodamiento_aplica", nullable = false)
+    @Transient
     private boolean auxilioRodamientoAplica;
 
-    @Column(name = "auxilio_rodamiento_valor", precision = 10, scale = 2)
+    @Transient
     private BigDecimal auxilioRodamientoValor;
 
-    @Column(name = "bonificacion_no_salarial_aplica", nullable = false)
+    @Transient
     private boolean bonificacionNoSalarialAplica;
 
-    @Column(name = "bonificacion_no_salarial_valor", precision = 10, scale = 2)
+    @Transient
     private BigDecimal bonificacionNoSalarialValor;
 
     @Column(name = "condiciones_especiales_aplica", nullable = false)
